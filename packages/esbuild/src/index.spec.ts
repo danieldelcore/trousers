@@ -1,11 +1,14 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build, context, type BuildOptions, type OutputFile } from 'esbuild';
+import { decode } from '@jridgewell/sourcemap-codec';
 import { JSDOM } from 'jsdom';
+import { act } from 'react';
+import type { Root } from 'react-dom/client';
 
-import trousers from './index';
+import trousers, { buildEntries, type TrousersProfile } from './index';
 
 const require = createRequire(import.meta.url);
 let dir: string;
@@ -29,7 +32,12 @@ function options(overrides: BuildOptions = {}): BuildOptions {
         jsx: 'automatic',
         jsxImportSource: '@trousers/react',
         tsconfig: resolve('tsconfig.json'),
-        external: ['react', 'react-dom', 'react-dom/server'],
+        external: [
+            'react',
+            'react-dom',
+            'react-dom/server',
+            'react-dom/client',
+        ],
         logLevel: 'silent',
         plugins: [trousers()],
         ...overrides,
@@ -402,7 +410,7 @@ describe('Trousers esbuild plugin', () => {
             join(dir, 'app.tsx'),
             `
             import { createRef } from 'react';
-            import { render } from 'react-dom';
+            import { createRoot } from 'react-dom/client';
             import { css as rule, styled } from 'trousers';
 
             const styles = rule({ color: 'red' }).modifier('on', { color: 'blue' });
@@ -411,10 +419,11 @@ describe('Trousers esbuild plugin', () => {
 
             export function mount(root) {
                 const ref = createRef();
-                render(<><Label htmlFor="target">Label</Label><Button id="target" $on ref={ref}>
+                const instance = createRoot(root);
+                instance.render(<><Label htmlFor="target">Label</Label><Button id="target" $on ref={ref}>
                     Click
-                </Button></>, root);
-                return ref.current;
+                </Button></>);
+                return { instance, ref };
             }
         `,
         );
@@ -423,16 +432,26 @@ describe('Trousers esbuild plugin', () => {
         const dom = new JSDOM('<div id="root"></div>');
         vi.stubGlobal('window', dom.window);
         vi.stubGlobal('document', dom.window.document);
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        const root = document.getElementById('root')!;
+        let mounted:
+            | { instance: Root; ref: { current: HTMLButtonElement | null } }
+            | undefined;
         try {
-            const root = document.getElementById('root')!;
-            const button = (
-                mount as (element: HTMLElement) => HTMLButtonElement
-            )(root);
+            await act(() => {
+                mounted = (
+                    mount as (
+                        element: HTMLElement,
+                    ) => NonNullable<typeof mounted>
+                )(root);
+            });
+            const button = mounted!.ref.current!;
             expect(button).toBe(root.querySelector('button#target'));
             expect(button.classList).toHaveLength(2);
             expect(button.hasAttribute('$on')).toBe(false);
             expect(root.querySelector('label')?.htmlFor).toBe('target');
         } finally {
+            if (mounted) await act(() => mounted!.instance.unmount());
             vi.unstubAllGlobals();
             dom.window.close();
         }
@@ -465,7 +484,7 @@ describe('Trousers esbuild plugin', () => {
             join(dir, 'app.tsx'),
             `
             import { useState } from 'react';
-            import { hydrate } from 'react-dom';
+            import { hydrateRoot } from 'react-dom/client';
             import { renderToString } from 'react-dom/server';
             import { css } from 'trousers';
 
@@ -480,7 +499,7 @@ describe('Trousers esbuild plugin', () => {
             }
 
             export const html = () => renderToString(<App />);
-            export const mount = (root: Element) => hydrate(<App />, root);
+            export const mount = (root: Element) => hydrateRoot(root, <App />);
             `,
         );
         const server = await build(
@@ -491,7 +510,7 @@ describe('Trousers esbuild plugin', () => {
             .html as () => string;
         const mount = run(output(client.outputFiles!, '/app.js')).mount as (
             root: Element,
-        ) => void;
+        ) => Root;
         const css = output(client.outputFiles!, '/app.css').text;
         const dom = new JSDOM(
             `<style>${css}</style><div id="root">${render()}</div>`,
@@ -499,6 +518,8 @@ describe('Trousers esbuild plugin', () => {
         const error = vi.spyOn(console, 'error').mockImplementation(() => {});
         vi.stubGlobal('window', dom.window);
         vi.stubGlobal('document', dom.window.document);
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        let hydrated: Root | undefined;
         try {
             const root = document.getElementById('root')!;
             const button = root.querySelector('button')!;
@@ -507,23 +528,189 @@ describe('Trousers esbuild plugin', () => {
                 'rgb(255, 255, 255)',
             );
 
-            mount(root);
+            await act(() => {
+                hydrated = mount(root);
+            });
             expect(root.querySelector('button')).toBe(button);
             expect(error).not.toHaveBeenCalled();
 
-            button.click();
+            await act(() => button.click());
             expect(button.style.width).toBe('160px');
             expect(window.getComputedStyle(button).backgroundColor).toBe(
                 'rgb(0, 0, 128)',
             );
             expect(button.hasAttribute('$active')).toBe(false);
         } finally {
-            (
-                require('react-dom') as typeof import('react-dom')
-            ).unmountComponentAtNode(document.getElementById('root')!);
+            if (hydrated) await act(() => hydrated!.unmount());
             error.mockRestore();
             vi.unstubAllGlobals();
             dom.window.close();
+        }
+    });
+
+    it('maps emitted CSS to the original style objects', async () => {
+        const source = [
+            "import { css } from 'trousers';",
+            'export const style = css({ color: "red" })',
+            '    .modifier("active", { color: "blue" });',
+        ].join('\n');
+        await writeFile(join(dir, 'app.tsx'), source);
+        const { outputFiles } = await build(options({ sourcemap: 'external' }));
+        const css = output(outputFiles!, '/app.css').text.split('\n');
+        const map = JSON.parse(output(outputFiles!, '/app.css.map').text);
+        const mappings = decode(map.mappings);
+        const sourceLine = (value: string) => {
+            const generated = css.findIndex((line) => line.includes(value));
+            const [, index, line] = mappings[generated][0] as [
+                number,
+                number,
+                number,
+                number,
+            ];
+            expect(map.sources[index]).toMatch(/app\.tsx$/);
+            return line;
+        };
+
+        expect(map.sourcesContent).toContain(source);
+        expect(sourceLine('color: red')).toBe(1);
+        expect(sourceLine('color: blue')).toBe(2);
+    });
+
+    it('maps CSS asset resolution failures to the originating style object', async () => {
+        const entry = join(dir, 'app.tsx');
+        await writeFile(
+            entry,
+            [
+                "import { css } from 'trousers';",
+                'export default css({',
+                '    backgroundImage: "url(./missing.svg)",',
+                '});',
+            ].join('\n'),
+        );
+
+        await expect(build(options())).rejects.toMatchObject({
+            errors: [
+                expect.objectContaining({
+                    text: expect.stringContaining('missing.svg'),
+                    location: expect.objectContaining({
+                        file: await realpath(entry),
+                        line: 2,
+                        column: 19,
+                    }),
+                }),
+            ],
+        });
+    });
+
+    it('maps generated CSS syntax warnings to the original style block', async () => {
+        const entry = join(dir, 'app.tsx');
+        await writeFile(
+            entry,
+            [
+                "import { css } from 'trousers';",
+                `export default css({ content: '"unterminated' });`,
+            ].join('\n'),
+        );
+        const { warnings } = await build(options());
+
+        expect(warnings).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    text: 'Unterminated string token',
+                    location: expect.objectContaining({
+                        file: await realpath(entry),
+                        line: 2,
+                    }),
+                }),
+            ]),
+        );
+    });
+
+    it('gives independent entries precise CSS and keeps their lazy styles', async () => {
+        await writeFile(
+            join(dir, 'shared.ts'),
+            `
+            import { css } from 'trousers';
+            css({}).global({ body: { margin: 0 } });
+            export const first = css({ color: 'purple' });
+            export const second = css({ color: 'tomato' });
+            export const lazy = css({ color: 'lime' });
+        `,
+        );
+        await writeFile(
+            join(dir, 'lazy.ts'),
+            "export { lazy } from './shared';",
+        );
+        await writeFile(
+            join(dir, 'app.tsx'),
+            `
+            export { first } from './shared';
+            export const load = () => import('./lazy');
+        `,
+        );
+        await writeFile(
+            join(dir, 'other.ts'),
+            "export { second } from './shared';",
+        );
+
+        const settings = options({
+            format: 'esm',
+            splitting: true,
+            metafile: true,
+        });
+        const builds = await buildEntries({
+            absWorkingDir: dir,
+            entryPoints: { app: 'app.tsx', other: 'other.ts' },
+            outdir: join(dir, 'dist'),
+            format: settings.format,
+            splitting: settings.splitting,
+            metafile: settings.metafile,
+            write: false,
+        });
+        const app = output(builds.app.outputFiles!, '/app/app.css').text;
+        const other = output(
+            builds.other.outputFiles!,
+            '/other/other.css',
+        ).text;
+        expect(app).toMatch(/color: purple/);
+        expect(app).toMatch(/color: lime/);
+        expect(app).not.toMatch(/tomato/);
+        expect(other).toMatch(/color: tomato/);
+        expect(other).not.toMatch(/purple|lime/);
+        expect(app).toContain('body');
+        expect(other).toContain('body');
+    });
+
+    it('reuses parsed styles across rebuilds and invalidates changed sources', async () => {
+        const profiles: TrousersProfile[] = [];
+        const entry = join(dir, 'app.tsx');
+        const write = (color: string) =>
+            writeFile(
+                entry,
+                `import { css } from 'trousers'; export default css({color: '${color}'});`,
+            );
+        await write('red');
+        const compiler = await context(
+            options({
+                plugins: [
+                    trousers({ onProfile: (result) => profiles.push(result) }),
+                ],
+            }),
+        );
+        try {
+            await compiler.rebuild();
+            await compiler.rebuild();
+            await write('blue');
+            const last = await compiler.rebuild();
+            expect(profiles.map((profile) => profile.parsedFiles)).toEqual([
+                1, 0, 1,
+            ]);
+            expect(profiles[1].cacheHits).toBe(2);
+            expect(output(last.outputFiles!, '/app.css').text).toContain(
+                'color: blue',
+            );
+        } finally {
+            await compiler.dispose();
         }
     });
 

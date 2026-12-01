@@ -25,3 +25,30 @@ jobs:
             - run: yarn validate
               env:
                   CI: true
+
+    packed-consumer:
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                react: ['17', '18', '19']
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            - run: npm install -g yarn@1
+            - run: yarn install --frozen-lockfile
+            - run: yarn build
+            - run: yarn test:packed ${{ matrix.react }}
+
+    storybook:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            - run: npm install -g yarn@1
+            - run: yarn install --frozen-lockfile
+            - run: yarn build
+            - run: yarn stories:build

@@ -1,8 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import { dirname, extname, relative } from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { dirname, extname, join, relative, sep } from 'node:path';
 import {
     build as bundle,
+    type BuildOptions,
     type Loader,
+    type Location,
     type Plugin,
     type PluginBuild,
 } from 'esbuild';
@@ -16,6 +19,15 @@ import compile, {
 export interface TrousersOptions {
     /** Set to false when the HTML uses CSS from a separate client build. */
     emitCss?: boolean;
+    /** Receive timings and parse counts for successful or failed builds. */
+    onProfile?: (profile: TrousersProfile) => void;
+}
+
+export interface TrousersProfile {
+    analysisMs: number;
+    totalMs: number;
+    parsedFiles: number;
+    cacheHits: number;
 }
 
 type CompiledFile = NonNullable<ReturnType<typeof compile>>;
@@ -27,16 +39,26 @@ type Transform = (
 function loadStyles(build: PluginBuild, transform: Transform) {
     const root = build.initialOptions.absWorkingDir ?? process.cwd();
     const stylesheet = Symbol('trousers stylesheet');
+    const originsByPath = new Map<
+        string,
+        {
+            file: string;
+            source: string;
+            origins: NonNullable<ReturnType<Transform>>['origins'];
+        }
+    >();
 
     build.onResolve(
         { filter: new RegExp(`^${stylesheetImport}$`), namespace: 'file' },
         (args) => {
-            const contents = args.pluginData?.[stylesheet];
-            if (!contents) return;
+            const data = args.pluginData?.[stylesheet];
+            if (!data?.css) return;
+            const path = relative(root, args.importer).split(sep).join('/');
+            originsByPath.set(path, data);
             return {
-                path: relative(root, args.importer),
+                path,
                 namespace: 'trousers-css',
-                pluginData: { contents, resolveDir: args.resolveDir },
+                pluginData: { contents: data.css, resolveDir: args.resolveDir },
             };
         },
     );
@@ -64,7 +86,14 @@ function loadStyles(build: PluginBuild, transform: Transform) {
                     contents: result.contents,
                     loader,
                     resolveDir: dirname(args.path),
-                    pluginData: { [stylesheet]: result.css },
+                    pluginData: {
+                        [stylesheet]: {
+                            css: result.css,
+                            origins: result.origins,
+                            file: args.path,
+                            source,
+                        },
+                    },
                 };
             } catch (error) {
                 if (!(error instanceof CompileError)) throw error;
@@ -98,10 +127,49 @@ function loadStyles(build: PluginBuild, transform: Transform) {
             }
         },
     );
+    function remap(location: Location | null): Location | null {
+        if (
+            !location ||
+            (location.namespace !== 'trousers-css' &&
+                !location.file.startsWith('trousers-css:'))
+        )
+            return location;
+
+        const data = originsByPath.get(
+            location.file.replace(/^trousers-css:/, ''),
+        );
+        if (!data || !data.origins.length) return location;
+
+        // esbuild can report a parse diagnostic at EOF, past the last generated line.
+        const origin =
+            data.origins[Math.min(location.line - 1, data.origins.length - 1)];
+        if (!origin) return location;
+        const lineText = data.source.split(/\r?\n/)[origin.line];
+        return {
+            ...location,
+            file: data.file,
+            namespace: 'file',
+            line: origin.line + 1,
+            column: Buffer.byteLength(lineText.slice(0, origin.character)),
+            length: 1,
+            lineText,
+            suggestion: '',
+        };
+    }
+
+    build.onEnd((result) => {
+        for (const message of [...result.errors, ...result.warnings]) {
+            message.location = remap(message.location);
+            for (const note of message.notes)
+                note.location = remap(note.location);
+        }
+        originsByPath.clear();
+    });
 }
 
 export default function trousers({
     emitCss = true,
+    onProfile,
 }: TrousersOptions = {}): Plugin {
     const plugin: Plugin = {
         name: 'trousers',
@@ -112,11 +180,28 @@ export default function trousers({
                 );
             }
 
-            const analyzed = new Map<
+            const cache = new Map<
                 string,
-                { source: string; compiled: CompiledFile }
+                { source: string; compiled?: CompiledFile }
             >();
+            const analyzed = new Set<CompiledFile>();
+            const visited = new Set<string>();
             let live: Set<string> | undefined;
+            let started = 0;
+            let profile: TrousersProfile;
+
+            function compileFile(file: string, source: string) {
+                visited.add(file);
+                const cached = cache.get(file);
+                if (cached?.source === source) {
+                    profile.cacheHits++;
+                    return cached.compiled;
+                }
+                profile.parsedFiles++;
+                const compiled = compile(file, source);
+                cache.set(file, { source, compiled });
+                return compiled;
+            }
 
             const analysis: Plugin = {
                 name: plugin.name,
@@ -130,9 +215,9 @@ export default function trousers({
                         }),
                     );
                     loadStyles(inner, (file, source) => {
-                        const compiled = compile(file, source);
+                        const compiled = compileFile(file, source);
                         if (!compiled) return;
-                        analyzed.set(file, { source, compiled });
+                        analyzed.add(compiled);
                         return compiled.render({
                             emitCss: true,
                             analyze: true,
@@ -142,6 +227,13 @@ export default function trousers({
             };
 
             build.onStart(async () => {
+                started = performance.now();
+                profile = {
+                    analysisMs: 0,
+                    totalMs: 0,
+                    parsedFiles: 0,
+                    cacheHits: 0,
+                };
                 live = undefined;
                 if (!emitCss || build.initialOptions.treeShaking === false)
                     return;
@@ -183,28 +275,86 @@ export default function trousers({
                 } catch {
                     // The final build reports diagnostics and registers its own watch files.
                     // Keep CSS conservatively if analysis cannot complete.
+                } finally {
+                    profile.analysisMs = performance.now() - started;
                 }
             });
 
             loadStyles(build, (file, source) => {
-                const cached = analyzed.get(file);
-                const sameSource = cached?.source === source;
-                const compiled = sameSource
-                    ? cached.compiled
-                    : compile(file, source);
+                const compiled = compileFile(file, source);
                 return compiled?.render({
                     emitCss,
                     sourceMap: !!build.initialOptions.sourcemap,
-                    live: sameSource ? live : undefined,
+                    live: analyzed.has(compiled) ? live : undefined,
                 });
             });
 
             build.onEnd(() => {
+                for (const file of cache.keys()) {
+                    if (!visited.has(file)) cache.delete(file);
+                }
+                visited.clear();
                 analyzed.clear();
                 live = undefined;
+                profile.totalMs = performance.now() - started;
+                onProfile?.(profile);
             });
         },
     };
 
     return plugin;
+}
+
+export interface TrousersEntryOptions
+    extends Omit<
+        BuildOptions,
+        'bundle' | 'entryPoints' | 'outdir' | 'outfile' | 'stdin'
+    > {
+    entryPoints: Readonly<Record<string, string>>;
+    outdir: string;
+    trousers?: TrousersOptions;
+}
+
+/** Bundle each entry independently for entry-specific CSS. */
+export async function buildEntries({
+    entryPoints,
+    outdir,
+    trousers: options,
+    plugins = [],
+    ...settings
+}: TrousersEntryOptions) {
+    const names = new Set<string>();
+    const entries = Object.entries(entryPoints);
+    for (const [name] of entries) {
+        const directory = name.toLowerCase();
+        if (!/^[a-zA-Z0-9_-]+$/.test(name) || names.has(directory)) {
+            throw new Error(
+                `Invalid or conflicting Trousers entry name: ${name}`,
+            );
+        }
+        names.add(directory);
+    }
+    if (plugins.some((plugin) => plugin.name === 'trousers')) {
+        throw new Error(
+            'buildEntries adds the Trousers plugin. Pass its settings via the trousers option.',
+        );
+    }
+
+    return Object.fromEntries(
+        await Promise.all(
+            entries.map(
+                async ([name, entry]) =>
+                    [
+                        name,
+                        await bundle({
+                            ...settings,
+                            bundle: true,
+                            entryPoints: { [name]: entry },
+                            outdir: join(outdir, name),
+                            plugins: [trousers(options), ...plugins],
+                        }),
+                    ] as const,
+            ),
+        ),
+    );
 }

@@ -1,5 +1,4 @@
 // Type imports need to be explicitly defined see: https://github.com/vercel/next.js/issues/7882
-// eslint-disable-next-line prettier/prettier
 export type { Definition, CSSObject, ThemeObject } from './types';
 export type { Collector, CollectorReturn, CompiledStyles } from './css';
 

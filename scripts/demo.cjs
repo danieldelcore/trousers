@@ -18,6 +18,7 @@ async function main() {
             ...options,
             entryPoints: {
                 basic: 'examples/Basic.tsx',
+                classnames: 'examples/Classnames.tsx',
                 demo: 'examples/Demo.tsx',
                 'edge-cases': 'examples/EdgeCases.tsx',
                 globals: 'examples/Globals.tsx',

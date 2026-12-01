@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { encode } from '@jridgewell/sourcemap-codec';
 import { themify } from '@trousers/core';
 import MagicString from 'magic-string';
 import ts from 'typescript';
@@ -18,6 +19,7 @@ const functionValueMessage =
 
 interface RuleBlock {
     css: string;
+    start: number;
     retain: boolean;
 }
 
@@ -237,7 +239,13 @@ function compileChain(call: ts.CallExpression) {
                 if (type === 'modifier')
                     modifiers.push([`$${name}`, className]);
                 else if (type !== 'global' && css) classes.push(className);
-                return { css, retain };
+                return {
+                    css,
+                    retain,
+                    start: blockCall.arguments[
+                        blockCall.arguments.length - 1
+                    ].getStart(),
+                };
             } catch (error) {
                 throw new CompileError((error as Error).message, blockCall);
             }
@@ -390,6 +398,7 @@ export default function compile(file: string, source: string) {
         render({ emitCss, sourceMap, analyze, live }: RenderOptions) {
             const output = edits.clone();
             const css: string[] = [];
+            const origins: { line: number; character: number }[] = [];
             for (const style of styles) {
                 let value = `(${style.value})`;
                 if (
@@ -408,13 +417,39 @@ export default function compile(file: string, source: string) {
                     const keepScoped =
                         !analyze && (!live || live.has(style.marker));
                     for (const rule of style.rules) {
-                        if (rule.retain || keepScoped) css.push(rule.css);
+                        if (!rule.css || (!rule.retain && !keepScoped))
+                            continue;
+                        css.push(rule.css);
+                        const origin = ast.getLineAndCharacterOfPosition(
+                            rule.start,
+                        );
+                        for (
+                            let index = rule.css.indexOf('\n');
+                            index !== -1;
+                            index = rule.css.indexOf('\n', index + 1)
+                        ) {
+                            origins.push(origin);
+                        }
                     }
                 }
             }
 
             // Append after the application imports to preserve stylesheet dependency order.
-            const stylesheet = css.join('');
+            let stylesheet = css.join('');
+            if (stylesheet && sourceMap) {
+                const map = {
+                    version: 3,
+                    sources: [file],
+                    sourcesContent: [source],
+                    names: [],
+                    mappings: encode(
+                        origins.map(({ line, character }) => [
+                            [0, 0, line, character],
+                        ]),
+                    ),
+                };
+                stylesheet += `/*# sourceMappingURL=data:application/json;base64,${Buffer.from(JSON.stringify(map)).toString('base64')} */\n`;
+            }
             if (stylesheet)
                 output.append(
                     `\nimport ${JSON.stringify(stylesheetImport)};\n`,
@@ -427,7 +462,7 @@ export default function compile(file: string, source: string) {
                 });
                 output.append(`\n//# sourceMappingURL=${map.toUrl()}`);
             }
-            return { contents: output.toString(), css: stylesheet };
+            return { contents: output.toString(), css: stylesheet, origins };
         },
     };
 }

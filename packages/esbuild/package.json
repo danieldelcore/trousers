@@ -7,7 +7,8 @@
         "typescript": "~5.9.3",
         "magic-string": "^0.30.0",
         "@emotion/unitless": "^0.10.0",
-        "postcss-selector-parser": "^7.1.0"
+        "postcss-selector-parser": "^7.1.0",
+        "@jridgewell/sourcemap-codec": "^1.5.5"
     },
     "peerDependencies": {
         "esbuild": ">=0.25.0 <1"

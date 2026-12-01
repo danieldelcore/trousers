@@ -6,9 +6,8 @@ import {
     ForwardRefExoticComponent,
     JSX,
 } from 'react';
-import jsx from '@trousers/react';
+import jsx, { type TrousersProps } from '@trousers/react';
 import { Collector } from '@trousers/core';
-import { TrousersProps } from '@trousers/react';
 
 type Elements = keyof JSX.IntrinsicElements;
 const domElements = [

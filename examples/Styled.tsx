@@ -1,15 +1,9 @@
-import { FC, Fragment, ReactNode, useState } from 'react';
+import { FC, Fragment, useState } from 'react';
 
 import css from '@trousers/core';
 import styled from '@trousers/styled';
 
 export const ElementsAndModifiers = () => {
-    interface ButtonProps {
-        children: ReactNode;
-        primary?: boolean;
-        disabled?: boolean;
-    }
-
     const Button = styled.button(
         css('button', {
             backgroundColor: '#b3cde8',

@@ -167,12 +167,37 @@ These measurements use esbuild 0.25.12 and gzip level 9. They cover the CSS emit
 - Global rules and blocks with document-level at-rules such as `@keyframes` retain their cascade order. A style module shared by multiple entries keeps the rules needed by any of those entries. Use separate style modules when pages need fully independent stylesheets.
 - The analysis pass adds build work and runs companion esbuild plugins a second time. Set esbuild's `treeShaking: false` to emit all styles from bundled modules in one pass. Builds using `trousers({ emitCss: false })` also use one pass.
 
+### Entry-specific stylesheets
+
+Use `buildEntries` for independently deployed pages. It gives each entry its own output directory and removes scoped CSS used only by another page.
+
+```js
+import { buildEntries } from '@trousers/esbuild';
+
+await buildEntries({
+    entryPoints: { home: 'src/home.tsx', settings: 'src/settings.tsx' },
+    outdir: 'public',
+    jsx: 'automatic',
+    jsxImportSource: '@trousers/react',
+});
+```
+
+The home and settings pages load `/home/home.css` and `/settings/settings.css` respectively. Each entry can split its own lazy imports. Independent builds can duplicate JavaScript shared across pages. A single esbuild build with the plugin shares JavaScript across entries when splitting is enabled and keeps the CSS union for shared style modules.
+
+### Debugging generated CSS
+
+Enable esbuild's `sourcemap` option to trace generated rules to their style objects. Trousers also maps generated CSS errors and warnings in the JavaScript build result to the source style block.
+
+Run `yarn benchmark:esbuild` after building the packages to measure a cold build and a rebuild after an entry edit. The plugin's `onProfile` callback provides analysis time, total time, parsed files, and cache hits. Watch builds reuse compiled style objects when their source is unchanged.
+
 ## Migrating from the v4 Babel macro
 
 Use the esbuild plugin in place of `@trousers/macro` and include the emitted CSS in your HTML. Import `css` from `trousers` or `@trousers/react`. Define style objects and their modifier, global, or theme calls in a single chain. Move interpolated values to `style`.
 
 ## Development
 
-Use Node.js 22 for development. Run `yarn install --frozen-lockfile`, then `yarn validate` to build the packages, type-check, run tests, and bundle the demo. Run `yarn start` to serve the demo on port 9000.
+Use Node.js 22 for development. Run `yarn install --frozen-lockfile`, then `yarn validate` to build the packages, compile the stories, type-check and lint source and stories, run tests, and bundle the demo. Run `yarn start` to serve the demo on port 9000.
 
-Run `yarn start:stories` to compile the demos with esbuild and open Storybook on port 6006. The Edge cases group demonstrates the standard React JSX runtime with `classnames`, inline custom properties, container queries, fallback values, and cascade layers.
+Run `yarn start:stories` to compile the demos with esbuild and open Storybook on port 6006. The Classnames group covers composing conditional styles and switching themes. Edge cases demonstrates the standard React JSX runtime with `classnames`, inline custom properties, container queries, fallback values, and cascade layers.
+
+Run `yarn stories:build` for a static Storybook build after building the packages. CI also packs the packages and installs them into isolated consumer fixtures to check exported types and hydrate an app using React 17, 18, or 19. Run `yarn test:packed 19` after building to reproduce that check locally.

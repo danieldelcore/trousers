@@ -17,3 +17,5 @@ Tree-shake unused scoped styles at the declaration level using esbuild’s build
 Use `classnames(styles, modifiers?)` to apply compiled styles through a regular `className` prop with your existing JSX runtime.
 
 Report function and boolean style values as build errors with source locations and guidance for moving values to modifiers or inline styles.
+
+Map generated CSS and build diagnostics to style objects, cache unchanged compiler transforms across rebuilds, and add `buildEntries` for entry-specific CSS.

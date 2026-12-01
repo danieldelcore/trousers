@@ -1,0 +1,11 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "allowJs": true,
+        "skipLibCheck": true,
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "types": ["node", "vite/client"]
+    },
+    "include": ["packages/*/src", "examples/*.tsx", ".storybook/*.ts"]
+}

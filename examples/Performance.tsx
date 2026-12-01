@@ -56,9 +56,7 @@ export const ManyNodesWithDifferentNodes = () => {
                 margin: '4px',
             })}
             style={{ backgroundColor: props.color }}
-        >
-            {props.children}
-        </div>
+        />
     );
 
     const intToColor = () => {

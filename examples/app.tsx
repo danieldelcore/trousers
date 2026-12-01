@@ -1,4 +1,5 @@
-import { render } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import { Demo } from './Demo';
 
-render(<Demo />, document.getElementById('root'));
+const root = document.getElementById('root');
+if (root) createRoot(root).render(<Demo />);
