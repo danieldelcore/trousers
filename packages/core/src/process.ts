@@ -7,12 +7,20 @@ type ProcessedRuleSet = Record<string, string>;
 
 function stringify(styles: CSSObject): string {
     return Object.entries(styles).reduce((accum, [key, properties]) => {
+        if (properties == null) return accum;
+        if (Array.isArray(properties)) {
+            return (
+                accum +
+                properties
+                    .map((value) => prefix(hyphenate(key), String(value)))
+                    .join('')
+            );
+        }
         if (typeof properties === 'object') {
-            return `${accum}${key}{${stringify(properties)}}`;
+            return `${accum}${key}{${stringify(properties as CSSObject)}}`;
         }
 
-        // @ts-ignore
-        return accum + prefix(hyphenate(key), styles[key]);
+        return accum + prefix(hyphenate(key), String(properties));
     }, '');
 }
 

@@ -1,11 +1,17 @@
-/** @jsx jsx */
-import { ComponentType, forwardRef } from 'react';
+import {
+    ComponentPropsWithoutRef,
+    ComponentRef,
+    forwardRef,
+    RefAttributes,
+    ForwardRefExoticComponent,
+    JSX,
+} from 'react';
 import jsx from '@trousers/react';
 import { Collector } from '@trousers/core';
 import { TrousersProps } from '@trousers/react';
 
 type Elements = keyof JSX.IntrinsicElements;
-const domElements: Elements[] = [
+const domElements = [
     'a',
     'abbr',
     'address',
@@ -140,33 +146,35 @@ const domElements: Elements[] = [
     'svg',
     'text',
     'tspan',
-];
+] as const satisfies readonly Elements[];
 
-interface StyledProps
-    extends JSX.IntrinsicAttributes,
-        Omit<TrousersProps, 'css'> {}
-type CollectorHOC = (css: ReturnType<Collector>) => ComponentType<StyledProps>;
+type StyledProps<Tag extends Elements> = Omit<
+    ComponentPropsWithoutRef<Tag>,
+    'css'
+> &
+    Omit<TrousersProps, 'css'>;
+
+type CollectorHOC<Tag extends Elements> = (
+    css: ReturnType<Collector>,
+) => ForwardRefExoticComponent<
+    StyledProps<Tag> & RefAttributes<ComponentRef<Tag>>
+>;
+
 type ElementMap = {
-    [key in Elements]: CollectorHOC;
+    [Tag in (typeof domElements)[number]]: CollectorHOC<Tag>;
 };
 
-interface Styled extends ElementMap {
-    (Tag: Elements): CollectorHOC;
-}
+type Styled = ElementMap &
+    (<Tag extends Elements>(tag: Tag) => CollectorHOC<Tag>);
 
-let styledBase = (Tag: Elements) => (css: ReturnType<Collector>) =>
-    forwardRef<HTMLElement, StyledProps>((props, ref) => {
-        //@ts-ignore union type is too complex
-        return <Tag css={css} {...props} ref={ref} />;
-    });
+const styledBase = (tag: Elements) => (css: ReturnType<Collector>) =>
+    forwardRef<Element, Omit<TrousersProps, 'css'>>((props, ref) =>
+        jsx(tag, { ...props, css, ref }),
+    );
 
-const styled: Styled = Object.assign(
+const styled = Object.assign(
     styledBase,
-    domElements.reduce<ElementMap>((accum, element) => {
-        accum[element] = styledBase(element);
-        return accum;
-        // eslint-disable-next-line @typescript-eslint/no-object-literal-type-assertion
-    }, {} as ElementMap),
-);
+    Object.fromEntries(domElements.map((tag) => [tag, styledBase(tag)])),
+) as unknown as Styled;
 
 export default styled;

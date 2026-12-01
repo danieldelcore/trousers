@@ -1,14 +1,28 @@
 {
     "name": "@trousers/core",
     "version": "4.0.0-alpha6",
-    "main": "dist/trousers-core.cjs.js",
-    "module": "dist/trousers-core.esm.js",
+    "main": "dist/trousers-core.cjs",
+    "module": "dist/trousers-core.mjs",
     "types": "dist/index.d.ts",
     "license": "MIT",
     "dependencies": {
-        "@trousers/hash": "4.0.0-alpha6",
         "csstype": "^2.5.7",
         "tiny-css-prefixer": "^1.1.4"
     },
-    "repository": "https://github.com/danieldelcore/trousers/tree/master/packages/core"
+    "repository": "https://github.com/danieldelcore/trousers/tree/master/packages/core",
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.mts",
+                "default": "./dist/trousers-core.mjs"
+            },
+            "require": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/trousers-core.cjs"
+            }
+        }
+    }
 }

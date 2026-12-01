@@ -1,13 +1,14 @@
 {
     "compilerOptions": {
         "baseUrl": ".",
-        "target": "es5",
+        "target": "es2020",
         "module": "commonjs",
-        "lib": ["dom", "es2017"],
-        "jsx": "react",
-        "preserveSymlinks": true,
+        "lib": [
+            "dom",
+            "es2020"
+        ],
+        "jsx": "react-jsx",
         "moduleResolution": "node",
-        "importHelpers": true,
         "declaration": true,
         "pretty": true,
         "sourceMap": true,
@@ -20,20 +21,24 @@
         "noImplicitReturns": true,
         "allowSyntheticDefaultImports": true,
         "esModuleInterop": true,
-        "allowJs": true,
         "paths": {
-            "trousers": ["packages/trousers/src"],
-            "@trousers/*": ["packages/*/src"],
-            "@emotion/core": ["typings/emotion.d.ts"]
+            "trousers": [
+                "packages/trousers/src"
+            ],
+            "@trousers/*": [
+                "packages/*/src"
+            ],
+            "@trousers/react/*": [
+                "packages/react/src/*"
+            ]
         }
     },
     "exclude": [
         "node_modules",
         "dist",
-        "lib",
-        "__tests__",
-        "**/*.test*",
-        "**/*.spec*",
-        "examples"
+        "**/*.spec.*"
+    ],
+    "include": [
+        "packages/*/src"
     ]
 }

@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="300" height="300" src="assets/trousers-logo.png" alt="Trousers, a little library for CSS-in-JS, without the mess">
+  <img width="300" height="300" src="assets/trousers-logo.png" alt="Trousers logo">
 </p>
 
 # Trousers 👖
@@ -8,251 +8,171 @@
 [![npm](https://img.shields.io/npm/v/trousers.svg)](https://www.npmjs.com/package/trousers)
 [![Downloads per month](https://img.shields.io/npm/dm/trousers.svg)](https://www.npmjs.com/package/trousers)
 
-React components are more stylish with Trousers!
+Write React styles as objects. Trousers compiles them into regular CSS with esbuild and applies the resulting class names through the `css` prop or `styled`. Use modifiers for predefined states, CSS custom properties for themes, and React's `style` prop for runtime values.
 
-[Try it here](https://danieldelcore.github.io/trousers/)
-
-Trousers is a CSS-in-JS library designed to help developers author React apps with performant and semantic CSS. Trousers encourages semantic organization of styles without inadvertently increasing the runtime implications often associated with CSS-in-JS libraries.
-
-## Table of Contents
-
-<!-- toc -->
-
-- [Trousers 👖](#trousers-)
-  - [Table of Contents](#table-of-contents)
-  - [Get started](#get-started)
-  - [Features](#features)
-  - [Core concepts](#core-concepts)
-    - [Modifiers](#modifiers)
-    - [Pseudo states](#pseudo-states)
-    - [Media queries](#media-queries)
-    - [Keyframe animations](#keyframe-animations)
-    - [Theming](#theming)
-    - [Globals](#globals)
-    - [CSS prop](#css-prop)
-    - [Performance](#performance)
-    - [Multi-package architecture](#multi-package-architecture)
-  - [Motivation](#motivation)
-  - [API Reference](#api-reference)
-  - [Built with](#built-with)
-  - [Inspired by](#inspired-by)
-
-<!-- tocstop -->
-
-## Get started
-
-Basic usage: `yarn add trousers` or `npm install trousers`
-
-Recommended for performance: `yarn add @trousers/macro` or `npm install @trousers/macro`
-
-## Features
-
--   Lightweight
--   Zero-config SSR
--   Composable
--   Modifiers (aka variants)
--   Globals
--   Theming
-
-## Core concepts
-
-### Modifiers
-
-```jsx
-import { css } from 'trousers';
-
-const styles = css({
-    background: 'grey',
-    color: 'black',
-}).modifier('primary', {
-    background: 'red',
-    color: 'white',
-});
-```
-
-### Pseudo states
-
-```jsx
-import { css } from 'trousers';
-
-const styles = css({
-    backgroundColor: 'red',
-    color: 'white',
-
-    ':hover': {
-        backgroundColor: 'blue',
-    },
-    ':active': {
-        backgroundColor: 'green',
-    },
-});
-```
-
-### Media queries
-
-```jsx
-import { css } from 'trousers';
-
-const styles = css({
-    backgroundColor: 'red',
-    color: 'white',
-
-    '@media screen and (max-width: 992px)': {
-        '&': {
-            background: 'violet',
-        },
-    },
-});
-```
-
-### Keyframe animations
-
-```jsx
-import { css } from 'trousers';
-
-const styles = css({
-    backgroundColor: 'red',
-    color: 'white',
-    animation: 'moveitmoveit 5s infinite',
-    '@keyframes moveitmoveit': {
-        from: { top: '0px' },
-        to: { top: '200px' },
-    },
-});
-```
-
-### Theming
-
-```jsx
-import { css } from 'trousers';
-
-const styles = css('MyElement', { color: 'var(--primary-color)' })
-    .modifier('Primary', { color: 'var(--secondary-color)' })
-    .theme({
-        primaryColor: 'red',
-        secondaryColor: 'blue',
-    });
-```
-
-### Globals
-
-Every app needs _some_ form of global styling in order to import fonts or reset native styling, for example using [@font-face](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face) would be quite challenging to use without access to globals.
-
-This is where the `css.global` function can help.
-
-```jsx
-/** @jsx jsx */
-import { css, jsx } from 'trousers';
-
-const globalStyles = css({}).global({
-    '*': {
-        boxSizing: 'border-box';
-    }
-});
-
-const App = () => (
-    <div css={globalStyles}>
-        <h1>Welcome to my website!</h1>
-    </div>
-);
-```
-
-### CSS prop
-
-Trousers supports a css prop, similar to that of [emotion](https://emotion.sh/docs/css-prop) and [styled-components](https://styled-components.com/docs/api#css-prop)!
-
-Just remember to import `jsx` and set it as the pragma at the top of the file.
-
-```jsx
-/** @jsx jsx */
-import { jsx, css } from 'trousers';
-
-const Button = ({ children }) => (
-    <button
-        css={css({
-            backgroundColor: 'red',
-            color: 'white',
-        })}
-    >
-        {children}
-    </button>
-);
-```
-
-### Performance
-
-Trousers in it's default state is a run-time library, even some CSS-in-JS libraries that boast near-zero runtime have hundreds of lines of code to execute before they mount a style block to the page. Trousers is no different, that's why **we provide and recommend using our [babel macro](https://github.com/kentcdodds/babel-plugin-macros): [`@trousers/macro`](packages/macro)**.
-
-[`@trousers/macro`](packages/macro) is the most performant version of Trousers! It drastically reduces the runtime implications of the library by offloading the heavy style processing logic to build-time where possible! Namespacing, prefixing and processing are all handled by the macro at build time, leaving us with simply mounting and toggling classes 🎉.
-
-For more information see: [`@trousers/macro`](packages/macro)
-
-### Multi-package architecture
-
-Trousers is based on a monorepo architecture, meaning that the internals of the repo have been decomposed into a group of smaller stand-alone packages. Doing this will reduce your bundlesizes and tailor (lol) Trousers to suit your needs.
-
-If you're looking to use Trousers for the first time, you'll likely want the [`trousers`](packages/trousers) package.
-If run-time is your concern, you want the most performant version of the library, consider using [`@trousers/macro`](packages/macro).
-If you're feeling adventurous and want to use the Trousers to create your own CSS-in-JS library or even take it in your own direction, use [`@trousers/core`](packages/core).
+[Motivation](#motivation) · [Setup](#setup) · [Styles and modifiers](#styles-and-modifiers) · [Using className](#using-classname) · [Themes and globals](#themes-and-globals) · [Server rendering](#server-rendering) · [Performance](#performance) · [Development](#development)
 
 ## Motivation
 
-Trousers discourages the use of dynamic expressions in styles that implicitly increase the runtime implications of your application. Instead, it encourages the use of modifiers (aka variants) to toggle blocks of styles.
+When a button becomes primary, its background, text color, and hover treatment might all change together. A `primary` modifier puts those declarations in one place. Reading the styles tells you what changes, and reading the component tells you when it changes. That idea comes from BEM's use of named modifiers to make a component's visual states explicit.
 
-You might have seen this pattern emerging in some usages of CSS-in-JS:
+Trousers carries those groups into the stylesheet. The base style and each modifier have their own class, and every instance of the component shares those rules. esbuild writes the stylesheet at build time. At runtime, components choose which classes to apply and the browser handles the cascade.
 
-```js
-styled.button`
- background: ${props => (props.primary ? 'red' : 'grey')}
- color: ${props => (props.primary ? 'white' : 'black')};
- font-size: 1em;
- margin: 1em;
-`;
+Static style objects make extraction possible. Predefined variants such as `primary` and `disabled` belong in modifiers, theme values can flow through CSS custom properties, and values known only at runtime, such as the width of a progress bar, go through the `style` prop.
+
+For the original motivation behind Trousers, see [CSS-in-JS: What happened to readability?](https://dev.to/danieldelcore/css-in-js-what-happened-to-readability-5bil).
+
+## Setup
+
+```sh
+npm install trousers @trousers/react react react-dom
+npm install --save-dev @trousers/esbuild esbuild
 ```
 
-What's happening here is that we're calculating the two properties individually, with runtime logic. This is ok for this small usage, but you can probably see how quickly this will get complicated as new variants are added over time. Not to meantion that for every permutation of these properties a new class will be calculated and mounted to the page.
+```js
+import { build } from 'esbuild';
+import trousers from '@trousers/esbuild';
 
-Trousers discourages dynamic interpolations like this and instead provides modifiers to help you fall into the right patterns. Only one class will be calculated and mounted per modifier and they're structured to be easier reason about at a glance.
-
-```jsx
-const styles = css({
-    background: 'grey',
-    color: 'black',
-    fontSize: '1em',
-    margin: '1em',
-}).modifier('primary', {
-    background: 'red',
-    color: 'white',
+await build({
+    entryPoints: ['src/app.tsx'],
+    outdir: 'public',
+    bundle: true,
+    jsx: 'automatic',
+    jsxImportSource: '@trousers/react',
+    plugins: [trousers()],
 });
 ```
 
-With this, you can now clearly see that this style block has two different variants 'default' and 'primary', which will only ever process and mount 2 classes to the page, it's clear what properties are applied to which scenarios when.
+Load the stylesheet emitted for the entry in your HTML alongside the JavaScript.
 
-For a more in depth explanation read my motivation blog post: [CSS-in-JS: What happened to readability](https://danieldelcore.medium.com/css-in-js-what-happened-to-readability-11fd43552c35)
+```html
+<link rel="stylesheet" href="/app.css" />
+<script src="/app.js" defer></script>
+```
 
-## API Reference
+For hashed filenames or multiple entries, enable `metafile: true` and read the JavaScript entry's `cssBundle` field when generating HTML. See [esbuild's CSS bundling documentation](https://esbuild.github.io/content-types/#css).
 
-For API documentation, please refer to the relevant package README.
+For TypeScript, set `"jsx": "react-jsx"` and `"jsxImportSource": "@trousers/react"` under `compilerOptions`. The classic JSX factory is also available from `@trousers/react`.
 
--   [`trousers`](packages/trousers): Is the base packages which re-exports all of the modules in the sub-packages
--   [`@trousers/macro`](packages/macro): **(Recommended)** Babel macro that moves 99% of Trousers' run-time logic to build-time!
--   [`@trousers/core`](packages/core): Holds all of the underlying logic of trousers, including the css collector.
--   [`@trousers/react`](packages/react): React implementation of Trousers
--   [`@trousers/styled`](packages/styled): Styled Components like API
--   [`@trousers/sheet`](packages/sheet): Mount styles via the CSSStyleSheet API (CSSOM wrapper)
--   [`@trousers/hash`](packages/hash): A tiny hashing function
+## Styles and modifiers
 
-## Built with
+```tsx
+import { css } from 'trousers';
 
--   [changesets 🦋](https://github.com/atlassian/changesets)
--   [preconstruct 🎁](https://github.com/danieldelcore/trousers)
--   [manypkg ☔️](https://github.com/Thinkmill/manypkg)
+const button = css('button', {
+    padding: '8px 12px',
+    color: '#223',
+    ':hover': { textDecoration: 'underline' },
+    '@media (min-width: 768px)': {
+        padding: '12px 20px',
+    },
+}).modifier('primary', {
+    color: 'white',
+    backgroundColor: '#1456b7',
+});
 
-## Inspired by
+export function Button({
+    primary,
+    width,
+}: {
+    primary: boolean;
+    width: number;
+}) {
+    return (
+        <button css={button} $primary={primary} style={{ width }}>
+            Save
+        </button>
+    );
+}
+```
 
-Please do yourself a favour and checkout these fantastic libraries:
+- Import `css` directly from `trousers` or `@trousers/react`, or as the default import from `@trousers/core`. The first argument can be an optional string for readable class names.
+- Write style objects directly in `css()`, `.modifier()`, `.theme()`, and `.global()`. Static strings, numbers, nested objects, fallback arrays, and `null` are supported. Use CSS strings such as `'2rem'` for explicit units and `'"Label"'` for quoted `content`. Pass runtime values through React's `style` prop.
+- The bundler reports an error at the source for boolean or function values, including inside nested rules and fallback arrays. Pass booleans as modifier flags. Compute per-instance values in the component and pass them through `style`.
+- Use `&` to refer to the scoped selector. A leading pseudo-selector attaches to the current selector, and a plain selector targets descendants.
+- Nonzero numeric lengths get `px`. Unitless properties and CSS custom properties retain their numeric values. Supply a string for other CSS units.
+- Modifier props such as `$primary` toggle classes. When matching declarations have the same specificity, later modifiers in the chain take precedence.
 
--   [styled-components 💅](https://styled-components.com/)
--   [emotion 👩‍🎤](https://emotion.sh/)
--   [compiled](https://compiledcssinjs.com/)
--   [stitches](https://stitches.dev/)
+## Using className
+
+Keep your existing React JSX runtime and use `classnames` to resolve compiled styles into a string. Keep the esbuild plugin and load the emitted stylesheet as usual.
+
+```tsx
+import { classnames, css } from 'trousers';
+
+const button = css({ color: 'navy' }).modifier('primary', { color: 'white' });
+
+export function Button({
+    primary,
+    width,
+}: {
+    primary: boolean;
+    width: number;
+}) {
+    return (
+        <button className={classnames(button, { primary })} style={{ width }}>
+            Save
+        </button>
+    );
+}
+```
+
+Pass modifier names without the JSX prop prefix, such as `primary`. The result includes the base and theme classes and any active modifiers, in declaration order within each group. The returned string can be combined with consumer classes using a utility such as `clsx`. The helper is also exported by `@trousers/core` for framework-neutral consumers.
+
+## Themes and globals
+
+```tsx
+import { css, styled } from 'trousers';
+
+const light = css({}).theme({
+    color: { accent: '#1456b7' },
+});
+
+const page = css({}).global({
+    body: { margin: 0, fontFamily: 'system-ui' },
+});
+
+const Link = styled.a(css({ color: 'var(--color-accent)' }));
+
+export function App() {
+    return (
+        <main css={light}>
+            <section css={page}>
+                <Link href="/settings">Settings</Link>
+            </section>
+        </main>
+    );
+}
+```
+
+Theme objects become CSS custom properties on the element and inherit through its descendants. Global rules apply across the page while the generated stylesheet is loaded. Use unique names for global constructs such as `@keyframes`.
+
+## Server rendering
+
+Build the server with the same JSX settings as the client, set `platform: 'node'`, and use `trousers({ emitCss: false })`. Put the client build's stylesheet in the server-rendered `<head>`. The same style chain produces the same classes on both sides, so React can hydrate the existing markup.
+
+## Performance
+
+Trousers emits one class per nonempty base, modifier, or theme block. A single class can cover several declarations, nested selectors, and media queries. Reusing that style on more elements leaves the stylesheet size unchanged. React resolves the class list from the `css` and modifier props. The browser handles the cascade, and React applies runtime values through its normal `style` prop.
+
+These measurements use esbuild 0.25.12 and gzip level 9. They cover the CSS emitted for two examples in this repository.
+
+| Entry            |     CSS | Minified CSS | Minified + gzip |
+| ---------------- | ------: | -----------: | --------------: |
+| Interactive demo |   653 B |        514 B |           309 B |
+| Basic stories    | 3,218 B |      2,610 B |           697 B |
+
+- Enable `minify: true` for production and serve compressed CSS. Use esbuild's `metafile` to track stylesheet size by entry.
+- The plugin uses an esbuild analysis pass to remove scoped styles that are unused across the build, even when their module has other live exports. A live style keeps all its modifiers because runtime props can activate them.
+- Global rules and blocks with document-level at-rules such as `@keyframes` retain their cascade order. A style module shared by multiple entries keeps the rules needed by any of those entries. Use separate style modules when pages need fully independent stylesheets.
+- The analysis pass adds build work and runs companion esbuild plugins a second time. Set esbuild's `treeShaking: false` to emit all styles from bundled modules in one pass. Builds using `trousers({ emitCss: false })` also use one pass.
+
+## Migrating from the v4 Babel macro
+
+Use the esbuild plugin in place of `@trousers/macro` and include the emitted CSS in your HTML. Import `css` from `trousers` or `@trousers/react`. Define style objects and their modifier, global, or theme calls in a single chain. Move interpolated values to `style`.
+
+## Development
+
+Use Node.js 22 for development. Run `yarn install --frozen-lockfile`, then `yarn validate` to build the packages, type-check, run tests, and bundle the demo. Run `yarn start` to serve the demo on port 9000.
+
+Run `yarn start:stories` to compile the demos with esbuild and open Storybook on port 6006. The Edge cases group demonstrates the standard React JSX runtime with `classnames`, inline custom properties, container queries, fallback values, and cascade layers.

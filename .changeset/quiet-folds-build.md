@@ -1,0 +1,19 @@
+---
+"@trousers/core": major
+"@trousers/react": major
+"@trousers/styled": major
+"trousers": major
+"@trousers/esbuild": minor
+---
+
+Compile Trousers style objects with `@trousers/esbuild`. The plugin emits regular CSS bundles through esbuild, and the React JSX runtime applies the generated class names in the browser and during server rendering.
+
+Replace the Babel macro with the esbuild plugin and load the generated stylesheet in the app. Move runtime CSS values to React's `style` prop. Modifiers, themes, global rules, and styled components use the same static object authoring API.
+
+Repeated global declarations retain their order through CSS bundling.
+
+Tree-shake unused scoped styles at the declaration level using esbuild’s build metadata. Live modifiers and global rules retain their behavior.
+
+Use `classnames(styles, modifiers?)` to apply compiled styles through a regular `className` prop with your existing JSX runtime.
+
+Report function and boolean style values as build errors with source locations and guidance for moving values to modifiers or inline styles.
