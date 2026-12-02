@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { dirname, extname, join, relative, sep } from 'node:path';
+import { CompileError, sourcePositions } from '@trousers/compiler';
 import {
     build as bundle,
     type BuildOptions,
@@ -10,11 +11,7 @@ import {
     type PluginBuild,
 } from 'esbuild';
 
-import compile, {
-    CompileError,
-    stylesheetImport,
-    usagePrefix,
-} from './compile';
+import compile, { stylesheetImport, usagePrefix } from './compile';
 
 export interface TrousersOptions {
     /** Set to false when the HTML uses CSS from a separate client build. */
@@ -34,6 +31,7 @@ type CompiledFile = NonNullable<ReturnType<typeof compile>>;
 type Transform = (
     file: string,
     source: string,
+    loader: Loader,
 ) => ReturnType<CompiledFile['render']> | undefined;
 
 function loadStyles(build: PluginBuild, transform: Transform) {
@@ -80,7 +78,7 @@ function loadStyles(build: PluginBuild, transform: Transform) {
             const source = await readFile(args.path, 'utf8');
             if (!source.includes('trousers')) return;
             try {
-                const result = transform(args.path, source);
+                const result = transform(args.path, source, loader);
                 if (!result) return;
                 return {
                     contents: result.contents,
@@ -97,11 +95,9 @@ function loadStyles(build: PluginBuild, transform: Transform) {
                 };
             } catch (error) {
                 if (!(error instanceof CompileError)) throw error;
-                const file = error.node.getSourceFile();
-                const start = error.node.getStart(file);
-                const { line, character } =
-                    file.getLineAndCharacterOfPosition(start);
-                const lineText = source.split(/\r?\n/)[line];
+                const { start, end } = error.diagnostic;
+                const { line, character } = sourcePositions(source)(start);
+                const lineText = source.split(/\r\n|[\r\n\u2028\u2029]/)[line];
                 return {
                     errors: [
                         {
@@ -115,7 +111,7 @@ function loadStyles(build: PluginBuild, transform: Transform) {
                                 length: Buffer.byteLength(
                                     lineText.slice(
                                         character,
-                                        character + error.node.getWidth(file),
+                                        character + end - start,
                                     ),
                                 ),
                                 lineText,
@@ -144,7 +140,9 @@ function loadStyles(build: PluginBuild, transform: Transform) {
         const origin =
             data.origins[Math.min(location.line - 1, data.origins.length - 1)];
         if (!origin) return location;
-        const lineText = data.source.split(/\r?\n/)[origin.line];
+        const lineText = data.source.split(/\r\n|[\r\n\u2028\u2029]/)[
+            origin.line
+        ];
         return {
             ...location,
             file: data.file,
@@ -190,7 +188,7 @@ export default function trousers({
             let started = 0;
             let profile: TrousersProfile;
 
-            function compileFile(file: string, source: string) {
+            function compileFile(file: string, source: string, loader: Loader) {
                 visited.add(file);
                 const cached = cache.get(file);
                 if (cached?.source === source) {
@@ -198,7 +196,7 @@ export default function trousers({
                     return cached.compiled;
                 }
                 profile.parsedFiles++;
-                const compiled = compile(file, source);
+                const compiled = compile(file, source, loader);
                 cache.set(file, { source, compiled });
                 return compiled;
             }
@@ -214,8 +212,8 @@ export default function trousers({
                             sideEffects: false,
                         }),
                     );
-                    loadStyles(inner, (file, source) => {
-                        const compiled = compileFile(file, source);
+                    loadStyles(inner, (file, source, loader) => {
+                        const compiled = compileFile(file, source, loader);
                         if (!compiled) return;
                         analyzed.add(compiled);
                         return compiled.render({
@@ -280,8 +278,8 @@ export default function trousers({
                 }
             });
 
-            loadStyles(build, (file, source) => {
-                const compiled = compileFile(file, source);
+            loadStyles(build, (file, source, loader) => {
+                const compiled = compileFile(file, source, loader);
                 return compiled?.render({
                     emitCss,
                     sourceMap: !!build.initialOptions.sourcemap,

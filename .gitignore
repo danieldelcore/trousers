@@ -10,3 +10,5 @@ dist
 .vscode
 storybook-static
 tsconfig.tsbuildinfo
+
+/target/

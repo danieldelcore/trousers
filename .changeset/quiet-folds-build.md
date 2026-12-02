@@ -4,6 +4,8 @@
 "@trousers/styled": major
 "trousers": major
 "@trousers/esbuild": minor
+"@trousers/compiler": minor
+"@trousers/rolldown": minor
 ---
 
 Compile Trousers style objects with `@trousers/esbuild`. The plugin emits regular CSS bundles through esbuild, and the React JSX runtime applies the generated class names in the browser and during server rendering.
@@ -19,3 +21,7 @@ Use `classnames(styles, modifiers?)` to apply compiled styles through a regular 
 Report function and boolean style values as build errors with source locations and guidance for moving values to modifiers or inline styles.
 
 Map generated CSS and build diagnostics to style objects, cache unchanged compiler transforms across rebuilds, and add `buildEntries` for entry-specific CSS.
+
+Use a Rust compiler to parse and bind source, validate static declarations, and generate CSS and stable class names. The bundler plugins share a prebuilt Node-API addon from `@trousers/compiler`.
+
+Use `@trousers/rolldown` to compile Trousers styles in Rolldown. The adapter emits a stylesheet from live declarations after Rolldown tree shakes the JavaScript bundle.

@@ -27,9 +27,32 @@ async function main() {
     });
     await build({ ...options, outfile: 'client.cjs', plugins: [trousers()] });
 
+    const { rolldown } = await import('rolldown');
+    const { default: trousersRolldown } = await import('@trousers/rolldown');
+    assert.equal(typeof require('@trousers/rolldown').default, 'function');
+    const rolled = await rolldown({
+        input: 'consumer.tsx',
+        platform: 'node',
+        external: /^(?:react|trousers|@trousers\/react)(?:\/|$)/,
+        transform: {
+            jsx: { runtime: 'automatic', importSource: '@trousers/react' },
+        },
+        plugins: [trousersRolldown()],
+    });
+    try {
+        await rolled.write({ file: 'rolldown/client.cjs', format: 'cjs' });
+    } finally {
+        await rolled.close();
+    }
+
     const server = require('./server.cjs');
-    const client = require('./client.cjs');
-    const css = readFileSync('client.css', 'utf8');
+    const client = require('./rolldown/client.cjs');
+    const esbuildClient = require('./client.cjs');
+    const css = readFileSync('rolldown/trousers.css', 'utf8');
+    assert.equal(
+        renderToString(createElement(client.Consumer)),
+        renderToString(createElement(esbuildClient.Consumer)),
+    );
     const html = renderToString(createElement(server.Consumer));
     const react17 = version.startsWith('17.');
     const reactDom = react17

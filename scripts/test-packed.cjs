@@ -23,7 +23,15 @@ async function main() {
     try {
         await mkdir(tarballs);
         await cp(resolve('tests/packed'), consumer, { recursive: true });
-        const packages = ['core', 'react', 'styled', 'trousers', 'esbuild'];
+        const packages = [
+            'core',
+            'react',
+            'styled',
+            'trousers',
+            'compiler',
+            'esbuild',
+            'rolldown',
+        ];
         const dependencies = packages.map((name) => {
             const pkg = resolve('packages', name);
             const [packed] = JSON.parse(
@@ -46,6 +54,7 @@ async function main() {
                     '@types/react': reactTypes,
                     '@types/react-dom': reactDomTypes,
                     esbuild: require('esbuild/package.json').version,
+                    rolldown: require('rolldown/package.json').version,
                     jsdom: require('jsdom/package.json').version,
                     typescript: require('typescript/package.json').version,
                 },
@@ -64,6 +73,8 @@ async function main() {
                 '--strict',
                 '--target',
                 'es2020',
+                '--lib',
+                'es2020,dom,esnext.disposable',
                 '--module',
                 'nodenext',
                 '--jsx',
@@ -71,6 +82,8 @@ async function main() {
                 '--jsxImportSource',
                 '@trousers/react',
                 'consumer.tsx',
+                'bundlers.mts',
+                'bundlers.cts',
             ],
             { cwd: consumer, stdio: 'inherit' },
         );

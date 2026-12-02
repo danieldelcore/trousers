@@ -6,9 +6,13 @@ on:
             - master
 
 jobs:
+    native:
+        uses: ./.github/workflows/native.yml
+
     release:
+        needs: native
         name: Release
-        runs-on: ubuntu-latest
+        runs-on: ubuntu-22.04
         steps:
             - name: Checkout Repo
               uses: actions/checkout@master
@@ -23,6 +27,14 @@ jobs:
 
             - name: Install Dependencies
               run: yarn install --frozen-lockfile
+
+            - run: rustup update stable --profile minimal
+
+            - uses: actions/download-artifact@v4
+              with:
+                  pattern: trousers-native-*
+                  merge-multiple: true
+                  path: packages/compiler/dist/native
 
             - name: Create Release Pull Request or Publish to npm
               uses: changesets/action@master

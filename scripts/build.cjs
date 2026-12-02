@@ -23,6 +23,10 @@ async function main() {
                 'false',
                 '--declaration',
                 '--emitDeclarationOnly',
+                '--module',
+                'esnext',
+                '--moduleResolution',
+                'bundler',
                 '--rootDir',
                 'packages',
                 '--outDir',
@@ -64,13 +68,20 @@ async function main() {
                     'src',
                     subpath === '.' ? 'index' : subpath,
                 );
+                const isBuildTool = [
+                    'compiler',
+                    'esbuild',
+                    'rolldown',
+                ].includes(directory);
                 const settings = {
                     entryPoints: [`${entry}.ts`],
                     bundle: true,
                     packages: 'external',
+                    external:
+                        directory === 'compiler' ? ['#trousers-native'] : [],
                     tsconfigRaw: { compilerOptions: {} },
-                    platform: directory === 'esbuild' ? 'node' : 'neutral',
-                    target: directory === 'esbuild' ? 'node20' : 'es2020',
+                    platform: isBuildTool ? 'node' : 'neutral',
+                    target: isBuildTool ? 'node20' : 'es2020',
                     sourcemap: true,
                 };
                 await Promise.all([

@@ -6,12 +6,15 @@ const packages = fileURLToPath(new URL('./packages/', import.meta.url));
 
 export default defineConfig({
     resolve: {
-        alias: Object.fromEntries(
-            readdirSync(packages).map((name) => [
-                name === 'trousers' ? name : `@trousers/${name}`,
-                `${packages}${name}/src`,
-            ]),
-        ),
+        alias: {
+            '#trousers-native': `${packages}compiler/native.cjs`,
+            ...Object.fromEntries(
+                readdirSync(packages).map((name) => [
+                    name === 'trousers' ? name : `@trousers/${name}`,
+                    `${packages}${name}/src`,
+                ]),
+            ),
+        },
     },
     test: { globals: true },
 });

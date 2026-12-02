@@ -10,6 +10,8 @@
             "@trousers/sheet",
             "@trousers/styled",
             "@trousers/esbuild",
+            "@trousers/compiler",
+            "@trousers/rolldown",
             "trousers"
         ]
     ],

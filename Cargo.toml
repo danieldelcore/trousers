@@ -1,0 +1,12 @@
+[workspace]
+members = ["crates/compiler", "crates/node"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+rust-version = "1.94"
+
+[profile.release]
+lto = "thin"
+strip = "debuginfo"

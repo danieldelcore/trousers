@@ -190,14 +190,38 @@ Enable esbuild's `sourcemap` option to trace generated rules to their style obje
 
 Run `yarn benchmark:esbuild` after building the packages to measure a cold build and a rebuild after an entry edit. The plugin's `onProfile` callback provides analysis time, total time, parsed files, and cache hits. Watch builds reuse compiled style objects when their source is unchanged.
 
+### Rolldown
+
+Use [`@trousers/rolldown`](packages/rolldown/README.md) to extract the same static style objects with the Oxc-based Rolldown bundler. The plugin emits `trousers.css` for the build's entries and lazy chunks. Include it in your HTML alongside the JavaScript entry.
+
+#### Bundler benchmark
+
+Both adapters used the same Rust compiler and the same TSX workload, with one plain TypeScript module for every two styled modules. The results are medians of three runs on macOS arm64 with Node 22.18.0, esbuild 0.25.12, and Rolldown 1.3.4.
+
+| Styled modules | esbuild cold | Rolldown cold | esbuild style edit | Rolldown style edit |
+| ---: | ---: | ---: | ---: | ---: |
+| 200 | 76 ms | 28 ms | 54 ms | 29 ms |
+| 1,000 | 302 ms | 126 ms | 245 ms | 120 ms |
+| 2,500 | 774 ms | 323 ms | 628 ms | 375 ms |
+
+Cold builds produced output in memory. Rebuilds changed one style and wrote output to disk, with file-watcher detection time excluded. Minification and source maps were disabled during timing. Both adapters produced byte-identical CSS after normalization, before and after each edit. esbuild processes CSS through its bundler, while the standalone Rolldown adapter emits it as an asset. [Rolldown’s CSS support notes](https://github.com/rolldown/rolldown/issues/4271)
+
+Run `yarn build` and `yarn benchmark:bundlers` to reproduce the comparison. Add module counts, such as `yarn benchmark:bundlers 200 1000`, to measure specific sizes.
+
 ## Migrating from the v4 Babel macro
 
 Use the esbuild plugin in place of `@trousers/macro` and include the emitted CSS in your HTML. Import `css` from `trousers` or `@trousers/react`. Define style objects and their modifier, global, or theme calls in a single chain. Move interpolated values to `style`.
 
+## Rust compiler
+
+The compiler lives in `crates/compiler` and uses Oxc to parse JavaScript and TypeScript. It resolves the `css` import, reads static style values, and emits CSS, class metadata, and source offsets. The Node-API addon in `crates/node` exposes that compiler through `@trousers/compiler` to the esbuild and Rolldown plugins. Each bundler adapter handles its integration with the bundle graph, tree shaking, source maps, and rebuilds.
+
+The release workflow packages native binaries for macOS, glibc Linux, and Windows on x64 and arm64. Consumers on those targets install the plugin through npm and load the matching binary. A musl Linux checkout can build the addon with `RUSTFLAGS="-C target-feature=-crt-static" yarn build:native` using a musl toolchain.
+
 ## Development
 
-Use Node.js 22 for development. Run `yarn install --frozen-lockfile`, then `yarn validate` to build the packages, compile the stories, type-check and lint source and stories, run tests, and bundle the demo. Run `yarn start` to serve the demo on port 9000.
+Use Node.js 22 and Rust 1.94 or later for development. Run `yarn install --frozen-lockfile`, then `yarn validate` to build the packages, compile the stories, type-check and lint source and stories, run tests, and bundle the demo. Run `yarn start` to serve the demo on port 9000.
 
 Run `yarn start:stories` to compile the demos with esbuild and open Storybook on port 6006. The Classnames group covers composing conditional styles and switching themes. Edge cases demonstrates the standard React JSX runtime with `classnames`, inline custom properties, container queries, fallback values, and cascade layers.
 
-Run `yarn stories:build` for a static Storybook build after building the packages. CI also packs the packages and installs them into isolated consumer fixtures to check exported types and hydrate an app using React 17, 18, or 19. Run `yarn test:packed 19` after building to reproduce that check locally.
+Run `yarn rust:check` for Rust formatting, Clippy, and unit tests. Run `yarn build:native` to rebuild only the native addon. Run `yarn stories:build` for a static Storybook build after building the packages. CI also packs the packages and installs them into isolated consumer fixtures to check exported types and hydrate an app using React 17, 18, or 19. Run `yarn test:packed 19` after building to reproduce that check locally.
