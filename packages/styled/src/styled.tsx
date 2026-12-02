@@ -7,7 +7,11 @@ import {
     JSX,
 } from 'react';
 import jsx, { type TrousersProps } from '@trousers/react';
-import { Collector } from '@trousers/core';
+import type {
+    Collector,
+    CollectorReturn,
+    VariantOptions,
+} from '@trousers/core';
 
 type Elements = keyof JSX.IntrinsicElements;
 const domElements = [
@@ -147,16 +151,20 @@ const domElements = [
     'tspan',
 ] as const satisfies readonly Elements[];
 
-type StyledProps<Tag extends Elements> = Omit<
+type StyledProps<Tag extends Elements, Variants extends VariantOptions> = Omit<
     ComponentPropsWithoutRef<Tag>,
     'css'
 > &
-    Omit<TrousersProps, 'css'>;
+    Omit<TrousersProps, 'css'> & {
+        [Name in keyof Variants & string as `$${Name}`]?:
+            | Variants[Name]
+            | undefined;
+    };
 
-type CollectorHOC<Tag extends Elements> = (
-    css: ReturnType<Collector>,
+type CollectorHOC<Tag extends Elements> = <Variants extends VariantOptions>(
+    css: CollectorReturn<Variants>,
 ) => ForwardRefExoticComponent<
-    StyledProps<Tag> & RefAttributes<ComponentRef<Tag>>
+    StyledProps<Tag, Variants> & RefAttributes<ComponentRef<Tag>>
 >;
 
 type ElementMap = {

@@ -77,6 +77,10 @@ async function main() {
             window.getComputedStyle(button).backgroundColor,
             'rgb(255, 255, 255)',
         );
+        assert.equal(
+            window.getComputedStyle(button.querySelector('span')).padding,
+            '4px',
+        );
         await act(async () => {
             if (react17) {
                 reactDom.hydrate(createElement(client.Consumer), root);
@@ -93,6 +97,10 @@ async function main() {
         assert.equal(root.querySelector('button'), button);
         await act(async () => button.click());
         assert.equal(button.style.width, '160px');
+        assert.equal(
+            window.getComputedStyle(button.querySelector('span')).padding,
+            '8px',
+        );
         assert.equal(
             window.getComputedStyle(button).backgroundColor,
             'rgb(0, 0, 128)',

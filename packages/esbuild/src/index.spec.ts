@@ -59,6 +59,85 @@ function output(files: OutputFile[], suffix: string) {
 }
 
 describe('Trousers esbuild plugin', () => {
+    it('extracts variant choices and selects the same classes through classnames and JSX', async () => {
+        await writeFile(
+            join(dir, 'app.tsx'),
+            `
+            import { renderToStaticMarkup } from 'react-dom/server';
+            import { css, classnames, styled } from 'trousers';
+            const box = css({ display: 'block' }).variant('inset', {
+                s: { padding: 4 }, m: { padding: 8 }, l: { padding: 16 },
+            }).modifier('raised', { opacity: .5 });
+            const StyledBox = styled.div(box);
+            export function render(inset, raised) {
+                return [
+                    <div className={classnames(box, { inset, raised })} />,
+                    <div css={box} $inset={inset} $raised={raised} />,
+                    <StyledBox $inset={inset} $raised={raised} />,
+                ].map((element) => renderToStaticMarkup(element));
+            }
+        `,
+        );
+        const { outputFiles } = await build(options());
+        const css = output(outputFiles!, '/app.css').text;
+        const { render } = run(output(outputFiles!, '/app.js')) as {
+            render: (inset?: string, raised?: boolean | string) => string[];
+        };
+        const [base] = render();
+        expect(render('unknown')).toEqual([base, base, base]);
+        expect(render(undefined, 'yes')).toEqual([base, base, base]);
+        for (const [choice, padding] of [
+            ['s', 4],
+            ['m', 8],
+            ['l', 16],
+        ] as const) {
+            const [html, jsx, styled] = render(choice, true);
+            expect(jsx).toBe(html);
+            expect(styled).toBe(html);
+            const classes = /class="([^"]+)"/.exec(html)?.[1].split(' ');
+            expect(classes).toHaveLength(3);
+            expect(css).toMatch(
+                new RegExp(
+                    '\\.' +
+                        classes![2] +
+                        '\\s*\\{\\s*padding: ' +
+                        padding +
+                        'px',
+                ),
+            );
+        }
+    });
+
+    it.each([
+        ['.variant("inset", {})', 'Expected at least one variant choice'],
+        [
+            '.variant("inset", { s: "4px" })',
+            'Expected a style object for variant choice',
+        ],
+        [
+            '.variant("inset", { s: { padding: true } })',
+            'Boolean CSS values are invalid',
+        ],
+        [
+            '.variant("inset", { s: {} }).modifier("inset", {})',
+            'already used by a variant',
+        ],
+        [
+            '.modifier("inset", {}).variant("inset", { s: {} })',
+            'already used in this style',
+        ],
+        [
+            '.variant("inset", { s: {} }).variant("inset", { m: {} })',
+            'already used in this style',
+        ],
+    ])('rejects invalid variant chains %s', async (chain, message) => {
+        await writeFile(
+            join(dir, 'app.tsx'),
+            `import { css } from 'trousers'; css({})${chain};`,
+        );
+        await expect(build(options())).rejects.toThrow(message);
+    });
+
     it('bundles complete rules, nested selectors, at-rules, globals, and theme declarations', async () => {
         await writeFile(
             join(dir, 'parts.ts'),

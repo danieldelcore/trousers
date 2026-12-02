@@ -14,7 +14,8 @@ use sha2::{Digest, Sha256};
 use value::{Object, argument, object, quoted, write_object};
 
 const DIRECT_CALL: &str = "Call the imported Trousers css function directly.";
-const DIRECT_CHAIN: &str = "Chain .modifier(), .theme(), or .global() directly on css().";
+const DIRECT_CHAIN: &str =
+    "Chain .modifier(), .variant(), .theme(), or .global() directly on css().";
 
 #[derive(Debug, Serialize)]
 pub struct Diagnostic {
@@ -164,11 +165,12 @@ struct Block {
     declarations: Object,
     call: Span,
     argument: Span,
+    choice: Option<String>,
 }
 
 fn block(kind: &'static str, call: &CallExpression<'_>) -> Result<Block, Diagnostic> {
     let (name, values) = match (kind, call.arguments.as_slice()) {
-        ("base" | "modifier", [name, values]) => {
+        ("base" | "modifier" | "variant", [name, values]) => {
             let expr = argument(name)?;
             let Expression::StringLiteral(name) = expr else {
                 return Err(Diagnostic::at(
@@ -198,6 +200,7 @@ fn block(kind: &'static str, call: &CallExpression<'_>) -> Result<Block, Diagnos
         declarations: object(values)?,
         call: call.span,
         argument: values.span(),
+        choice: None,
     })
 }
 
@@ -217,6 +220,8 @@ fn chain(
     }
 
     let mut blocks = vec![block("base", base)?];
+    let mut variant_names = HashSet::new();
+    let mut modifier_names = HashSet::new();
     loop {
         let end = nodes.kind(end_id).span();
         let parent_id = nodes.parent_id(end_id);
@@ -236,6 +241,7 @@ fn chain(
         };
         let method = match member.property.name.as_str() {
             "modifier" => "modifier",
+            "variant" => "variant",
             "theme" => "theme",
             "global" => "global",
             _ => return Err(Diagnostic::at(DIRECT_CHAIN, member.span)),
@@ -247,7 +253,54 @@ fn chain(
         if call.optional || member.optional || call.callee.span() != member.span {
             return Err(Diagnostic::at(DIRECT_CHAIN, member.span));
         }
-        blocks.push(block(method, call)?);
+        let next = block(method, call)?;
+        if method == "variant" {
+            if modifier_names.contains(&next.name) || !variant_names.insert(next.name.clone()) {
+                return Err(Diagnostic::at(
+                    format!(
+                        "Variant name \"{}\" is already used in this style.",
+                        next.name
+                    ),
+                    call.span,
+                ));
+            }
+            if next.declarations.is_empty() {
+                return Err(Diagnostic::at(
+                    "Expected at least one variant choice.",
+                    next.argument,
+                ));
+            }
+            for (choice, value) in next.declarations {
+                let value::Value::Object(declarations) = value else {
+                    return Err(Diagnostic::at(
+                        format!("Expected a style object for variant choice \"{choice}\"."),
+                        next.argument,
+                    ));
+                };
+                blocks.push(Block {
+                    kind: method,
+                    name: next.name.clone(),
+                    declarations,
+                    call: next.call,
+                    argument: next.argument,
+                    choice: Some(choice),
+                });
+            }
+        } else {
+            if method == "modifier" {
+                if variant_names.contains(&next.name) {
+                    return Err(Diagnostic::at(
+                        format!(
+                            "Modifier name \"{}\" is already used by a variant.",
+                            next.name
+                        ),
+                        call.span,
+                    ));
+                }
+                modifier_names.insert(next.name.clone());
+            }
+            blocks.push(next);
+        }
         end_id = call_id;
     }
 
@@ -257,6 +310,9 @@ fn chain(
             encoded.push(',');
         }
         write!(encoded, "[{},{},", quoted(block.kind), quoted(&block.name)).unwrap();
+        if let Some(choice) = &block.choice {
+            write!(encoded, "{},", quoted(choice)).unwrap();
+        }
         write_object(&mut encoded, &block.declarations);
         encoded.push(']');
     }
@@ -270,6 +326,7 @@ fn chain(
     let base_class = format!("tr-{label}{}", hash(&encoded));
     let mut classes = Vec::new();
     let mut modifiers = Vec::new();
+    let mut variants = Vec::new();
     let mut rules = Vec::with_capacity(blocks.len());
 
     for (index, block) in blocks.into_iter().enumerate() {
@@ -291,7 +348,9 @@ fn chain(
         };
         let css = css::serialize(&selector, &declarations, &mut retain)
             .map_err(|error| Diagnostic::at(error, block.call))?;
-        if block.kind == "modifier" {
+        if let Some(choice) = block.choice {
+            variants.push((format!("${}", block.name), choice, class));
+        } else if block.kind == "modifier" {
             modifiers.push((format!("${}", block.name), class));
         } else if block.kind != "global" && !css.is_empty() {
             classes.push(class);
@@ -305,11 +364,14 @@ fn chain(
 
     let span = nodes.kind(end_id).span();
     let start = offsets.js(span.start);
-    let value = serde_json::json!({ "classes": classes, "modifiers": modifiers }).to_string();
+    let mut value = serde_json::json!({ "classes": classes, "modifiers": modifiers });
+    if !variants.is_empty() {
+        value["variants"] = serde_json::json!(variants);
+    }
     Ok(Style {
         start,
         end: offsets.js(span.end),
-        value,
+        value: value.to_string(),
         rules,
         marker: format!("trousers:usage/{module}-{start}"),
     })

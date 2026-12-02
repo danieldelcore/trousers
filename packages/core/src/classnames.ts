@@ -1,24 +1,33 @@
-import type { CompiledStyles } from './css';
+import type { CompiledStyles, VariantOptions, VariantSelection } from './css';
 
-/** Resolve a compiled style and its active modifiers into a className string. */
-export default function classnames(
-    styles: CompiledStyles | false | null | undefined,
-    modifiers?: Readonly<Record<string, boolean | undefined>>,
+type VariantSelections<Styles> = Styles extends CompiledStyles<infer Variants>
+    ? { [Name in keyof Variants]?: Variants[Name] | undefined }
+    : never;
+
+/** Resolve compiled styles and active modifiers and variants into a className. */
+export default function classnames<
+    Styles extends CompiledStyles<VariantOptions>,
+>(
+    styles: Styles | false | null | undefined,
+    selections?: Readonly<Record<string, VariantSelection>> &
+        VariantSelections<Styles>,
 ): string {
     if (!styles) return '';
-    if (!modifiers || styles.modifiers.length === 0)
+    if (!selections || (!styles.modifiers.length && !styles.variants?.length))
         return styles.classes.join(' ');
 
     const classes = [...styles.classes];
+    const values: Readonly<Record<string, VariantSelection>> = selections;
+    const selected = (name: string) =>
+        Object.prototype.hasOwnProperty.call(values, name)
+            ? values[name]
+            : undefined;
     for (const [prop, className] of styles.modifiers) {
         // Compiled modifier names carry the prefix used by the JSX runtime.
-        const name = prop.slice(1);
-        if (
-            Object.prototype.hasOwnProperty.call(modifiers, name) &&
-            modifiers[name]
-        ) {
-            classes.push(className);
-        }
+        if (selected(prop.slice(1)) === true) classes.push(className);
+    }
+    for (const [prop, choice, className] of styles.variants ?? []) {
+        if (selected(prop.slice(1)) === choice) classes.push(className);
     }
     return classes.join(' ');
 }

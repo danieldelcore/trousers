@@ -87,7 +87,7 @@ export function Button({
 ```
 
 - Import `css` directly from `trousers` or `@trousers/react`, or as the default import from `@trousers/core`. The first argument can be an optional string for readable class names.
-- Write style objects directly in `css()`, `.modifier()`, `.theme()`, and `.global()`. Static strings, numbers, nested objects, fallback arrays, and `null` are supported. Use CSS strings such as `'2rem'` for explicit units and `'"Label"'` for quoted `content`. Pass runtime values through React's `style` prop.
+- Write style objects directly in `css()`, `.modifier()`, `.variant()`, `.theme()`, and `.global()`. Static strings, numbers, nested objects, fallback arrays, and `null` are supported. Use CSS strings such as `'2rem'` for explicit units and `'"Label"'` for quoted `content`. Pass runtime values through React's `style` prop.
 - The bundler reports an error at the source for boolean or function values, including inside nested rules and fallback arrays. Pass booleans as modifier flags. Compute per-instance values in the component and pass them through `style`.
 - Use `&` to refer to the scoped selector. A leading pseudo-selector attaches to the current selector, and a plain selector targets descendants.
 - Nonzero numeric lengths get `px`. Unitless properties and CSS custom properties retain their numeric values. Supply a string for other CSS units.
@@ -138,6 +138,33 @@ export function Button({
 ```
 
 Pass modifier names without the JSX prop prefix, such as `primary`. The result includes the base and theme classes and any active modifiers, in declaration order within each group. The returned string can be combined with consumer classes using a utility such as `clsx`. The helper is also exported by `@trousers/core` for framework-neutral consumers.
+
+## Named variants
+
+Use `.variant()` for mutually exclusive choices, such as a `Box` with optional inner spacing. Define each choice as a static style object. An omitted choice leaves the base styles in place. Boolean modifiers can be used alongside variants.
+
+```tsx
+import type { ReactNode } from 'react';
+import { css, styled } from 'trousers';
+
+const box = css({ minHeight: 20 }).variant('inset', {
+    s: { padding: 4 },
+    m: { padding: 8 },
+    l: { padding: 16 },
+});
+
+const BoxFrame = styled.div(box);
+
+function Box({ inset, width, children }: {
+    inset?: 's' | 'm' | 'l';
+    width?: string;
+    children?: ReactNode;
+}) {
+    return <BoxFrame $inset={inset} style={{ width }}>{children}</BoxFrame>;
+}
+```
+
+With the Trousers JSX runtime, use `<div css={box} $inset={inset}>`. With standard React JSX, import `classnames` and use `<div className={classnames(box, { inset })}>`. Trousers infers the named choices for `styled` and `classnames`. On plain JSX elements, `$` props accept booleans and strings.
 
 ## Themes and globals
 
