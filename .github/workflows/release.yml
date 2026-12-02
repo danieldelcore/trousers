@@ -4,26 +4,33 @@ on:
     push:
         branches:
             - master
+    workflow_dispatch:
 
 jobs:
     native:
+        if: github.ref == 'refs/heads/master'
         uses: ./.github/workflows/native.yml
 
     release:
         needs: native
         name: Release
         runs-on: ubuntu-22.04
+        permissions:
+            contents: write
+            pull-requests: write
+            id-token: write
         steps:
             - name: Checkout Repo
-              uses: actions/checkout@master
+              uses: actions/checkout@v4
               with:
                   # This makes Actions fetch all Git history so that Changesets can generate changelogs with the correct commits
                   fetch-depth: 0
 
-            - name: Setup Node.js 22.x
-              uses: actions/setup-node@master
+            - name: Setup Node.js 24.x
+              uses: actions/setup-node@v4
               with:
-                  node-version: 22.x
+                  # Node 24.11.1 ships npm 11.6.2, above the minimum for OIDC.
+                  node-version: '>=24.11.1 <25'
 
             - name: Install Dependencies
               run: yarn install --frozen-lockfile
@@ -36,11 +43,23 @@ jobs:
                   merge-multiple: true
                   path: packages/compiler/dist/native
 
+            - name: Keep empty changesets from blocking an already versioned release
+              run: |
+                  plan="$RUNNER_TEMP/trousers-release-plan.json"
+                  yarn --silent changeset status --output "$plan"
+                  node - "$plan" <<'NODE'
+                  const { readFileSync, rmSync } = require('node:fs');
+                  const { changesets } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+                  if (changesets.every(({ releases }) => releases.length === 0)) {
+                      for (const { id } of changesets) {
+                          rmSync(`.changeset/${id}.md`);
+                      }
+                  }
+                  NODE
+
             - name: Create Release Pull Request or Publish to npm
-              uses: changesets/action@master
+              uses: changesets/action@v1
               with:
-                  # this expects you to have a script called release which does a build for your packages and calls changeset publish
                   publish: yarn release
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                  NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -9,7 +9,11 @@
         "csstype": "^2.5.7",
         "tiny-css-prefixer": "^1.1.4"
     },
-    "repository": "https://github.com/danieldelcore/trousers/tree/master/packages/core",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/danieldelcore/trousers.git",
+        "directory": "packages/core"
+    },
     "files": [
         "dist"
     ],

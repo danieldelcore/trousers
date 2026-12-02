@@ -6,3 +6,25 @@ find the full documentation for it [in our repository](https://github.com/change
 
 We have a quick list of common questions to get you started engaging with this project in
 [our documentation](https://github.com/changesets/changesets/blob/master/docs/common-questions.md)
+
+## npm Trusted Publishing
+
+Configure a GitHub Actions trusted publisher for each package being released. Use owner `danieldelcore`, repository `trousers`, workflow `release.yml`, and leave the environment blank. Allow direct `npm publish`. [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+
+The 4.0.0 release publishes `trousers`, `@trousers/core`, `@trousers/react`, `@trousers/styled`, `@trousers/compiler`, `@trousers/esbuild`, and `@trousers/rolldown`. An npm maintainer must publish the first version of a new package before configuring trust. For the three new packages in this release, use an interactive npm session with permission to publish in the `@trousers` scope. Set up trust and run the real release promptly after bootstrapping, since npm can point `latest` at the first published version.
+
+```sh
+for package in @trousers/compiler @trousers/esbuild @trousers/rolldown; do
+    staging_dir=$(mktemp -d)
+    printf '{"name":"%s","version":"0.0.0","license":"MIT"}\n' "$package" > "$staging_dir/package.json"
+    npm publish "$staging_dir" --access public --tag bootstrap || break
+done
+```
+
+You can configure trust from npm package settings or with npm 11.15 or later. Run this command for each package, substituting its name for `PACKAGE`.
+
+```sh
+npm trust github PACKAGE --repo danieldelcore/trousers --file release.yml --allow-publish
+```
+
+Run the Release workflow on `master` after configuring all seven packages. A new trust configuration needs its first successful publish within two days. GitHub Actions exchanges its OIDC identity for npm credentials at publish time.
