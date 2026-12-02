@@ -1,1 +1,29 @@
 # @trousers/styled
+
+## 4.0.0
+
+### Major Changes
+
+-   849174b: Compile Trousers style objects with `@trousers/esbuild`. The plugin emits regular CSS bundles through esbuild, and the React JSX runtime applies the generated class names in the browser and during server rendering.
+
+    Replace the Babel macro with the esbuild plugin and load the generated stylesheet in the app. Move runtime CSS values to React's `style` prop. Modifiers, themes, global rules, and styled components use the same static object authoring API.
+
+    Repeated global declarations retain their order through CSS bundling.
+
+    Tree-shake unused scoped styles at the declaration level using esbuild’s build metadata. Live modifiers and global rules retain their behavior.
+
+    Use `classnames(styles, modifiers?)` to apply compiled styles through a regular `className` prop with your existing JSX runtime.
+
+    Report function and boolean style values as build errors with source locations and guidance for moving values to modifiers or inline styles.
+
+    Map generated CSS and build diagnostics to style objects, cache unchanged compiler transforms across rebuilds, and add `buildEntries` for entry-specific CSS.
+
+    Use a Rust compiler to parse and bind source, validate static declarations, and generate CSS and stable class names. The bundler plugins share a prebuilt Node-API addon from `@trousers/compiler`.
+
+    Use `@trousers/rolldown` to compile Trousers styles in Rolldown. The adapter emits a stylesheet from live declarations after Rolldown tree shakes the JavaScript bundle.
+
+### Patch Changes
+
+-   Updated dependencies [849174b]
+    -   @trousers/core@4.0.0
+    -   @trousers/react@4.0.0
