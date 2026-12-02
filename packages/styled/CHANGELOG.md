@@ -1,5 +1,17 @@
 # @trousers/styled
 
+## 4.1.0
+
+### Minor Changes
+
+-   21b770e: Add named style variants with `.variant(name, choices)`. Select a precompiled choice using `classnames(styles, { inset })` or a `$inset={inset}` JSX prop. Boolean modifiers can be used alongside variants.
+
+### Patch Changes
+
+-   Updated dependencies [21b770e]
+    -   @trousers/core@4.1.0
+    -   @trousers/react@4.1.0
+
 ## 4.0.0
 
 ### Major Changes

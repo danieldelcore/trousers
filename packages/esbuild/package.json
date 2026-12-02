@@ -1,6 +1,6 @@
 {
     "name": "@trousers/esbuild",
-    "version": "4.0.0",
+    "version": "4.1.0",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -10,7 +10,7 @@
     "dependencies": {
         "magic-string": "^0.30.0",
         "@jridgewell/sourcemap-codec": "^1.5.5",
-        "@trousers/compiler": "4.0.0"
+        "@trousers/compiler": "4.1.0"
     },
     "peerDependencies": {
         "esbuild": ">=0.25.0 <1"
