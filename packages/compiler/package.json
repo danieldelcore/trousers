@@ -1,0 +1,29 @@
+{
+    "name": "@trousers/compiler",
+    "version": "4.0.0-alpha6",
+    "license": "MIT",
+    "engines": {
+        "node": ">=20"
+    },
+    "module": "dist/trousers-compiler.mjs",
+    "main": "dist/trousers-compiler.cjs",
+    "files": [
+        "dist",
+        "native.cjs"
+    ],
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.mts",
+                "default": "./dist/trousers-compiler.mjs"
+            },
+            "require": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/trousers-compiler.cjs"
+            }
+        }
+    },
+    "imports": {
+        "#trousers-native": "./native.cjs"
+    }
+}

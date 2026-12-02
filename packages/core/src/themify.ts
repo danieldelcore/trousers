@@ -1,11 +1,13 @@
+import { ThemeObject, ThemeValue } from './types';
 import hyphenate from './hyphenate';
 
 function themify(
-    theme: Record<string, any>,
-    prefix: string = '',
-): Record<string, any> {
-    return Object.entries(theme).reduce<Record<string, any>>(
+    theme: ThemeObject | readonly ThemeValue[],
+    prefix = '',
+): Record<string, string | number> {
+    return Object.entries(theme).reduce<Record<string, string | number>>(
         (accum, [key, value]) => {
+            if (value === null) return accum;
             if (typeof value === 'object') {
                 return {
                     ...accum,

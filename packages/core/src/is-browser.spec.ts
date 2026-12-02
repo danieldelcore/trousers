@@ -1,7 +1,3 @@
-/**
- * @jest-environment node
- */
-
 import { JSDOM } from 'jsdom';
 
 import { isBrowser } from './';

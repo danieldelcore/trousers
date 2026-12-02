@@ -1,8 +1,8 @@
 {
     "name": "@trousers/styled",
     "version": "4.0.0-alpha6",
-    "main": "dist/trousers-styled.cjs.js",
-    "module": "dist/trousers-styled.esm.js",
+    "main": "dist/trousers-styled.cjs",
+    "module": "dist/trousers-styled.mjs",
     "types": "dist/index.d.ts",
     "license": "MIT",
     "dependencies": {
@@ -10,10 +10,25 @@
         "@trousers/react": "4.0.0-alpha6"
     },
     "devDependencies": {
-        "react": "^17.0.1"
+        "react": "19.3.1"
     },
     "peerDependencies": {
-        "react": ">=16.8.0"
+        "react": ">=17"
     },
-    "repository": "https://github.com/danieldelcore/trousers/tree/master/packages/styled"
+    "repository": "https://github.com/danieldelcore/trousers/tree/master/packages/styled",
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.mts",
+                "default": "./dist/trousers-styled.mjs"
+            },
+            "require": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/trousers-styled.cjs"
+            }
+        }
+    }
 }

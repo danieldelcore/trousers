@@ -1,0 +1,19 @@
+[package]
+name = "trousers-compiler"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+oxc_allocator = "0.110"
+oxc_ast = "0.110"
+oxc_parser = "0.110"
+oxc_semantic = "0.110"
+oxc_span = "0.110"
+oxc_syntax = "0.110"
+ryu-js = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"

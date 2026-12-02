@@ -1,0 +1,33 @@
+{
+    "name": "@trousers/esbuild",
+    "version": "4.0.0-alpha6",
+    "license": "MIT",
+    "dependencies": {
+        "magic-string": "^0.30.0",
+        "@jridgewell/sourcemap-codec": "^1.5.5",
+        "@trousers/compiler": "4.0.0-alpha6"
+    },
+    "peerDependencies": {
+        "esbuild": ">=0.25.0 <1"
+    },
+    "engines": {
+        "node": ">=20"
+    },
+    "module": "dist/trousers-esbuild.mjs",
+    "main": "dist/trousers-esbuild.cjs",
+    "files": [
+        "dist"
+    ],
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.mts",
+                "default": "./dist/trousers-esbuild.mjs"
+            },
+            "require": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/trousers-esbuild.cjs"
+            }
+        }
+    }
+}

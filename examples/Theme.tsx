@@ -1,9 +1,6 @@
-/** @jsx jsx */
-import { storiesOf } from '@storybook/react';
 import { FC, ReactNode, Fragment } from 'react';
 
 import css from '@trousers/core';
-import jsx from '@trousers/react';
 
 const lightTheme = css('theme-light', {}).theme({
     backgroundColor: '#f3f3f3',
@@ -48,32 +45,34 @@ const buttonStyles = css('button', {
     },
 });
 
-const Button: FC<ButtonProps> = props => (
+const Button: FC<ButtonProps> = (props) => (
     <button css={buttonStyles}>{props.children}</button>
 );
 
-storiesOf('Theme', module)
-    .add('Default', () => (
-        <span css={lightTheme}>
-            <Button>Themed Button!</Button>
-        </span>
-    ))
-    .add('Sibling themes', () => (
-        <Fragment>
-            <span css={lightTheme}>
-                <Button>Light Theme</Button>
-            </span>
-            <span css={darkTheme}>
-                <Button>Dark Theme</Button>
-            </span>
-        </Fragment>
-    ))
-    .add('Nested themes', () => (
+export const Default = () => (
+    <span css={lightTheme}>
+        <Button>Themed Button!</Button>
+    </span>
+);
+
+export const SiblingThemes = () => (
+    <Fragment>
         <span css={lightTheme}>
             <Button>Light Theme</Button>
-            <span css={darkTheme}>
-                <Button>Nested Dark Theme</Button>
-            </span>
         </span>
-    ))
-    .add('No theme in context', () => <Button>No theme OMG!</Button>);
+        <span css={darkTheme}>
+            <Button>Dark Theme</Button>
+        </span>
+    </Fragment>
+);
+
+export const NestedThemes = () => (
+    <span css={lightTheme}>
+        <Button>Light Theme</Button>
+        <span css={darkTheme}>
+            <Button>Nested Dark Theme</Button>
+        </span>
+    </span>
+);
+
+export const NoThemeInContext = () => <Button>No theme OMG!</Button>;

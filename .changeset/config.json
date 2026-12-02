@@ -9,7 +9,9 @@
             "@trousers/hash",
             "@trousers/sheet",
             "@trousers/styled",
-            "@trousers/macro",
+            "@trousers/esbuild",
+            "@trousers/compiler",
+            "@trousers/rolldown",
             "trousers"
         ]
     ],

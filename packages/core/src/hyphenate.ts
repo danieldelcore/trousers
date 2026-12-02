@@ -1,12 +1,9 @@
-const cache: Record<string, any> = {};
+function hyphenate(property: string) {
+    if (property.startsWith('--')) return property;
 
-function hyphenate(str: string) {
-    return cache.hasOwnProperty(str)
-        ? cache[str]
-        : (cache[str] = str.replace(
-              /[A-Z]/g,
-              letter => `-${letter.toLowerCase()}`,
-          ));
+    return property
+        .replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+        .replace(/^ms-/, '-ms-');
 }
 
 export default hyphenate;

@@ -1,30 +1,27 @@
 import * as CSS from 'csstype';
 
-type CSSProperties = CSS.PropertiesFallback<number | string>;
-type CSSPropertiesWithMultiValues = {
-    [K in keyof CSSProperties]:
+type CSSProperties = CSS.Properties<number | string>;
+type CSSPropertiesWithFallbacks = {
+    [K in keyof CSSProperties]?:
         | CSSProperties[K]
-        | Extract<CSSProperties[K], string>[];
+        | readonly NonNullable<CSSProperties[K]>[]
+        | null;
 };
 
 type CSSPseudos = { [K in CSS.Pseudos]?: CSSObject };
 
-type InterpolationPrimitive =
-    | null
-    | undefined
-    | boolean
-    | number
-    | string
-    | CSSObject;
-
-type CSSInterpolation = InterpolationPrimitive | CSSInterpolation[];
-
 interface CSSOthersObject {
-    [propertiesName: string]: CSSInterpolation;
+    [key: string]:
+        | string
+        | number
+        | null
+        | undefined
+        | CSSObject
+        | readonly (string | number | null)[];
 }
 
 export interface CSSObject
-    extends CSSPropertiesWithMultiValues,
+    extends CSSPropertiesWithFallbacks,
         CSSPseudos,
         CSSOthersObject {}
 
@@ -33,4 +30,15 @@ export interface Definition {
     type: 'element' | 'modifier' | 'theme' | 'global';
     className: string;
     styles: CSSObject;
+}
+
+export type ThemeValue =
+    | string
+    | number
+    | null
+    | ThemeObject
+    | readonly ThemeValue[];
+
+export interface ThemeObject {
+    [key: string]: ThemeValue;
 }

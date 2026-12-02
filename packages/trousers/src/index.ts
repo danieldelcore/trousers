@@ -1,7 +1,13 @@
+export type {
+    Collector,
+    CollectorReturn,
+    CompiledStyles,
+    CSSObject,
+    ThemeObject,
+} from '@trousers/core';
 export {
     default as css,
-    Collector,
-    Definition,
+    classnames,
     namespace,
     prefix,
     process,

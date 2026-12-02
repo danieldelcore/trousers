@@ -1,6 +1,6 @@
 # @trousers/styled
 
-`@trousers/styles` is an implementation of Trousers for lovers of the Styled Components API (with a few tweaks).
+`@trousers/styled` is an implementation of Trousers for lovers of the Styled Components API (with a few tweaks).
 
 ## Installation
 

@@ -1,12 +1,5 @@
+/** @vitest-environment jsdom */
 import Sheet from './sheet';
-
-declare global {
-    namespace jest {
-        interface Matchers<R> {
-            toHaveMountedStyles(key: string, style: object): R;
-        }
-    }
-}
 
 const objectContaining = (
     obj: Record<string, any>,
