@@ -16,7 +16,11 @@
     "peerDependencies": {
         "react": ">=17"
     },
-    "repository": "https://github.com/danieldelcore/trousers/tree/master/packages/trousers",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/danieldelcore/trousers.git",
+        "directory": "packages/trousers"
+    },
     "files": [
         "dist"
     ],

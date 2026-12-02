@@ -1,4 +1,4 @@
 ---
 ---
 
-Fix authentication for the npm release workflow without changing package versions.
+Use npm Trusted Publishing for releases from GitHub Actions without changing package versions.
