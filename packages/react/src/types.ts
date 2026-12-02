@@ -1,7 +1,7 @@
-import { CollectorReturn } from '@trousers/core';
+import type { CollectorReturn, VariantSelection } from '@trousers/core';
 
 export type TrousersProps = {
     css?: CollectorReturn | false | null;
     className?: string;
-    [modifier: `$${string}`]: boolean | undefined;
+    [selection: `$${string}`]: VariantSelection;
 };

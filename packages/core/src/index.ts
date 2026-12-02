@@ -1,6 +1,12 @@
 // Type imports need to be explicitly defined see: https://github.com/vercel/next.js/issues/7882
 export type { Definition, CSSObject, ThemeObject } from './types';
-export type { Collector, CollectorReturn, CompiledStyles } from './css';
+export type {
+    Collector,
+    CollectorReturn,
+    CompiledStyles,
+    VariantOptions,
+    VariantSelection,
+} from './css';
 
 export { default, default as css } from './css';
 export { default as classnames } from './classnames';
