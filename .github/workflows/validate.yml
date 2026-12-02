@@ -14,7 +14,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
-            - run: rustup update stable --profile minimal --component rustfmt --component clippy
+            - run: rustup toolchain install stable --profile minimal --no-self-update --component rustfmt --component clippy
             - run: cargo fmt --all --check
             - run: cargo clippy --workspace --locked --all-targets -- -D warnings
             - run: cargo test --workspace --locked
@@ -32,7 +32,7 @@ jobs:
               uses: actions/setup-node@v1
               with:
                   node-version: ${{ matrix.node-version }}
-            - run: rustup update stable --profile minimal
+            - run: rustup toolchain install stable --profile minimal --no-self-update
             - run: npm install -g yarn
             - run: yarn install --frozen-lockfile
             - run: yarn validate
@@ -49,7 +49,7 @@ jobs:
             - uses: actions/setup-node@v4
               with:
                   node-version: 22
-            - run: rustup update stable --profile minimal
+            - run: rustup toolchain install stable --profile minimal --no-self-update
             - run: npm install -g yarn@1
             - run: yarn install --frozen-lockfile
             - run: yarn build
@@ -62,7 +62,7 @@ jobs:
             - uses: actions/setup-node@v4
               with:
                   node-version: 22
-            - run: rustup update stable --profile minimal
+            - run: rustup toolchain install stable --profile minimal --no-self-update
             - run: npm install -g yarn@1
             - run: yarn install --frozen-lockfile
             - run: yarn build

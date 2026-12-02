@@ -28,7 +28,7 @@ jobs:
             - name: Install Dependencies
               run: yarn install --frozen-lockfile
 
-            - run: rustup update stable --profile minimal
+            - run: rustup toolchain install stable --profile minimal --no-self-update
 
             - uses: actions/download-artifact@v4
               with:

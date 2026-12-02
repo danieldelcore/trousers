@@ -28,7 +28,7 @@ jobs:
             - uses: actions/setup-node@v4
               with:
                   node-version: 22
-            - run: rustup update stable --profile minimal
+            - run: rustup toolchain install stable --profile minimal --no-self-update
             - run: rustup target add ${{ matrix.target }}
             - run: node scripts/build-native.cjs ${{ matrix.target }}
             - shell: bash
