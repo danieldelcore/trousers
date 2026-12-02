@@ -93,6 +93,26 @@ export function Button({
 - Nonzero numeric lengths get `px`. Unitless properties and CSS custom properties retain their numeric values. Supply a string for other CSS units.
 - Modifier props such as `$primary` toggle classes. When matching declarations have the same specificity, later modifiers in the chain take precedence.
 
+### Toggling modifiers with booleans
+
+A modifier declared with `.modifier('primary', ...)` is off by default. Pass `true` to apply it or pass `false` to keep the base styles. Use props or state for the boolean and keep the modifier's style object static.
+
+All three examples use the `button` style defined above.
+
+```tsx
+// With standard React JSX, use the modifier name as the key.
+<button className={classnames(button, { primary: isPrimary })}>Save</button>;
+
+// With the Trousers JSX runtime, use a $-prefixed prop.
+<button css={button} $primary={isPrimary}>Save</button>;
+
+// A styled component takes the same $-prefixed prop.
+const SaveButton = styled.button(button);
+<SaveButton $primary={isPrimary}>Save</SaveButton>;
+```
+
+Import `classnames` and `styled` from `trousers`. In JSX, `$primary` is shorthand for `$primary={true}`.
+
 ## Using className
 
 Keep your existing React JSX runtime and use `classnames` to resolve compiled styles into a string. Keep the esbuild plugin and load the emitted stylesheet as usual.
