@@ -1,11 +1,11 @@
 {
     "name": "@trousers/esbuild",
-    "version": "4.0.0-alpha6",
+    "version": "4.0.0",
     "license": "MIT",
     "dependencies": {
         "magic-string": "^0.30.0",
         "@jridgewell/sourcemap-codec": "^1.5.5",
-        "@trousers/compiler": "4.0.0-alpha6"
+        "@trousers/compiler": "4.0.0"
     },
     "peerDependencies": {
         "esbuild": ">=0.25.0 <1"
