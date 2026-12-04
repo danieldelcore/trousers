@@ -8,6 +8,8 @@
 [![npm](https://img.shields.io/npm/v/trousers.svg)](https://www.npmjs.com/package/trousers)
 [![Downloads per month](https://img.shields.io/npm/dm/trousers.svg)](https://www.npmjs.com/package/trousers)
 
+[Documentation](https://danieldelcore.github.io/trousers/docs/) · [API reference](https://danieldelcore.github.io/trousers/docs/api/) · [Storybook](https://danieldelcore.github.io/trousers/)
+
 Write React styles as objects. Trousers compiles them into regular CSS with esbuild and applies the resulting class names through the `css` prop or `styled`. Use modifiers for predefined states, CSS custom properties for themes, and React's `style` prop for runtime values.
 
 [Motivation](#motivation) · [Setup](#setup) · [Styles and modifiers](#styles-and-modifiers) · [Using className](#using-classname) · [Themes and globals](#themes-and-globals) · [Server rendering](#server-rendering) · [Performance](#performance) · [Development](#development)
@@ -270,5 +272,7 @@ The release workflow packages native binaries for macOS, glibc Linux, and Window
 Use Node.js 22 and Rust 1.94 or later for development. Run `yarn install --frozen-lockfile`, then `yarn validate` to build the packages, compile the stories, type-check and lint source and stories, run tests, and bundle the demo. Run `yarn start` to serve the demo on port 9000.
 
 Run `yarn start:stories` to compile the demos with esbuild and open Storybook on port 6006. The Classnames group covers composing conditional styles and switching themes. Edge cases demonstrates the standard React JSX runtime with `classnames`, inline custom properties, container queries, fallback values, and cascade layers.
+
+Edit the site guides in `docs/content`. Run `yarn docs:build` to type-check the sources and generate the API reference and HTML, then `yarn docs:preview` to preview the site. CI publishes the docs under `/trousers/docs/` alongside Storybook at `/trousers/`. Set the repository's Pages source to **GitHub Actions**.
 
 Run `yarn rust:check` for Rust formatting, Clippy, and unit tests. Run `yarn build:native` to rebuild only the native addon. Run `yarn stories:build` for a static Storybook build after building the packages. CI also packs the packages and installs them into isolated consumer fixtures to check exported types and hydrate an app using React 17, 18, or 19. Run `yarn test:packed 19` after building to reproduce that check locally.
