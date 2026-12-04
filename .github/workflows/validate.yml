@@ -5,6 +5,11 @@ on:
         branches: [master]
     pull_request:
         branches: [master]
+    workflow_dispatch:
+
+concurrency:
+    group: validate-${{ github.ref }}
+    cancel-in-progress: true
 
 jobs:
     native:
@@ -56,6 +61,7 @@ jobs:
             - run: yarn test:packed ${{ matrix.react }}
 
     storybook:
+        name: Docs and Storybook
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -67,3 +73,33 @@ jobs:
             - run: yarn install --frozen-lockfile
             - run: yarn build
             - run: yarn stories:build
+            - run: yarn docs:build
+              env:
+                  DOCS_BASE_PATH: /trousers/docs/
+            - name: Assemble GitHub Pages
+              if: github.repository == 'danieldelcore/trousers' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+              run: |
+                  mkdir -p storybook-static/docs
+                  cp -R docs/dist/. storybook-static/docs/
+                  test -s storybook-static/index.html
+                  test -s storybook-static/docs/index.html
+            - name: Upload GitHub Pages artifact
+              if: github.repository == 'danieldelcore/trousers' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+              uses: actions/upload-pages-artifact@v4
+              with:
+                  path: storybook-static
+
+    deploy-pages:
+        name: Deploy GitHub Pages
+        needs: [storybook, build]
+        if: github.repository == 'danieldelcore/trousers' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        runs-on: ubuntu-latest
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - id: deployment
+              uses: actions/deploy-pages@v4
