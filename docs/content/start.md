@@ -5,7 +5,7 @@ Install Trousers and the adapter for your bundler. Trousers extracts CSS at buil
 ## Install
 
 ```sh
-npm install trousers
+npm install trousers @trousers/react
 npm install -D esbuild @trousers/esbuild
 ```
 
@@ -49,4 +49,4 @@ export function SaveButton({ primary }: { primary: boolean }) {
 
 Pass values computed at runtime, such as a measured width, through the `style` prop. The compiled style objects stay static.
 
-[Styling guide](../styling/) · [Rolldown and server rendering](../bundlers/)
+[Styling guide](../styling/) · [Bundlers and SSR](../bundlers/) · [Next.js example](../nextjs/) · [Motivation](../motivation/)

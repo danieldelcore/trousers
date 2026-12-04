@@ -34,6 +34,16 @@ const guides = [
         label: 'Bundlers and SSR',
         note: 'Build with esbuild or Rolldown.',
     },
+    {
+        id: 'nextjs',
+        label: 'Next.js',
+        note: 'Use extracted CSS in an App Router project.',
+    },
+    {
+        id: 'motivation',
+        label: 'Motivation',
+        note: 'Static styles, the cascade, and runtime values.',
+    },
 ];
 
 hljs.registerLanguage(
