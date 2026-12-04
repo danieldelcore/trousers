@@ -8,6 +8,7 @@ import { TrousersProps } from './types';
 export { Fragment } from 'react';
 export type { JSX } from 'react/jsx-dev-runtime';
 
+/** Development JSX runtime that resolves Trousers props and forwards React's debugging metadata. */
 export function jsxDEV(
     type: ElementType,
     props: TrousersProps,

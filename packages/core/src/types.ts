@@ -20,11 +20,13 @@ interface CSSOthersObject {
         | readonly (string | number | null)[];
 }
 
+/** Static CSS declarations, fallback arrays, nested selectors, and at-rules. */
 export interface CSSObject
     extends CSSPropertiesWithFallbacks,
         CSSPseudos,
         CSSOthersObject {}
 
+/** Describes a style rule and how it is scoped. */
 export interface Definition {
     id: string;
     type: 'element' | 'modifier' | 'theme' | 'global';
@@ -39,6 +41,7 @@ export type ThemeValue =
     | ThemeObject
     | readonly ThemeValue[];
 
+/** A nested token tree that `.theme()` flattens into CSS custom properties. */
 export interface ThemeObject {
     [key: string]: ThemeValue;
 }

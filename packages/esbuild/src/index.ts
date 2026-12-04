@@ -13,6 +13,7 @@ import {
 
 import compile, { stylesheetImport, usagePrefix } from './compile';
 
+/** Configure CSS emission and profiling for the esbuild plugin. */
 export interface TrousersOptions {
     /** Set to false when the HTML uses CSS from a separate client build. */
     emitCss?: boolean;
@@ -20,6 +21,7 @@ export interface TrousersOptions {
     onProfile?: (profile: TrousersProfile) => void;
 }
 
+/** Per-build timings in milliseconds and compiler cache counts. */
 export interface TrousersProfile {
     analysisMs: number;
     totalMs: number;
@@ -165,6 +167,7 @@ function loadStyles(build: PluginBuild, transform: Transform) {
     });
 }
 
+/** Extract static CSS with esbuild. Enable `bundle` so esbuild can include the generated stylesheet. */
 export default function trousers({
     emitCss = true,
     onProfile,
@@ -303,6 +306,7 @@ export default function trousers({
     return plugin;
 }
 
+/** esbuild settings for independent entries and their stylesheets. */
 export interface TrousersEntryOptions
     extends Omit<
         BuildOptions,

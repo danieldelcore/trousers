@@ -32,7 +32,7 @@ Load the emitted stylesheet alongside the JavaScript entry.
 <script src="/app.js" defer></script>
 ```
 
-For TypeScript, set `jsx` to `react-jsx` and `jsxImportSource` to `@trousers/react` in `compilerOptions`. For the standard React JSX runtime, keep your existing JSX configuration and use [`classnames`](../styling/#using-classname).
+For TypeScript, follow the [JSX configuration guide](../jsx/). With the standard React JSX runtime, use [`classnames`](../styling/#using-classname).
 
 ## Write a style
 

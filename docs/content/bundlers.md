@@ -22,7 +22,7 @@ await build({
 });
 ```
 
-For this entry, esbuild writes `dist/app.css` next to `dist/app.js`. Link `app.css` in the HTML that loads the app. The JSX settings enable the [`css` prop](../styling/#jsx-and-the-css-prop).
+For this entry, esbuild writes `dist/app.css` next to `dist/app.js`. Link `app.css` in the HTML that loads the app. The JSX settings enable the [`css` prop](../jsx/).
 
 ## Rolldown
 

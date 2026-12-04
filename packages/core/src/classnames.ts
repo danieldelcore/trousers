@@ -4,7 +4,14 @@ type VariantSelections<Styles> = Styles extends CompiledStyles<infer Variants>
     ? { [Name in keyof Variants]?: Variants[Name] | undefined }
     : never;
 
-/** Resolve compiled styles and active modifiers and variants into a className. */
+/**
+ * Resolve compiled styles and active selections into a string for `className`.
+ * Use selection keys without the `$` prefix. Boolean modifiers activate on
+ * `true`, and named variants activate when the value matches a choice.
+ *
+ * @example
+ * classnames(button, { primary: true, size: 'm' });
+ */
 export default function classnames<
     Styles extends CompiledStyles<VariantOptions>,
 >(

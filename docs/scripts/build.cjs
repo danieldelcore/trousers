@@ -30,6 +30,11 @@ const guides = [
         note: 'Modifiers, named variants, and themes.',
     },
     {
+        id: 'jsx',
+        label: 'JSX and the CSS prop',
+        note: 'Set up the JSX runtime and use the per-file pragma.',
+    },
+    {
         id: 'bundlers',
         label: 'Bundlers and SSR',
         note: 'Build with esbuild or Rolldown.',
@@ -132,7 +137,7 @@ function layout({ title, route, version }, body) {
             ? title + ' — Static CSS. A better fit.'
             : escape(title) + ' — Trousers'
     }</title>
-    <link rel="icon" href="${url('assets/trousers.svg')}" type="image/svg+xml">
+    <link rel="icon" href="${url('assets/favicon.png')}" type="image/png" sizes="48x48">
     <link rel="stylesheet" href="${url('assets/site.css')}">
     <script src="${url('assets/site.js')}" defer></script>
 </head>
@@ -159,6 +164,7 @@ function layout({ title, route, version }, body) {
             version,
         )} on npm</a>
         <a href="https://danieldelcore.github.io/trousers/">Storybook <span aria-hidden="true">↗</span></a>
+        <a href="https://danieldelcore.github.io/precursor/docs/">Precursor <span aria-hidden="true">↗</span></a>
         <a href="${repository}/blob/master/LICENSE">MIT license</a>
     </footer>
 </body>
@@ -254,15 +260,29 @@ function docsPage(title, route, content, headings, api, description = '') {
     </main>`;
 }
 
+function typedSnippet(code) {
+    return md.render('```ts\n' + code + '\n```');
+}
+
 function apiContent(pkg) {
     const headings = [];
     const sections = pkg.modules.map(({ name, exports }) => {
         const entries = exports.map(
-            ({ name: key, id, signature, description, source }) => {
+            ({
+                name: key,
+                id,
+                signature,
+                description,
+                examples,
+                members,
+                source,
+            }) => {
                 const title = key === 'default' ? 'Default export' : key;
                 headings.push({ title, id });
-                const code = md.render(
-                    '\x60\x60\x60ts\n' + signature + '\n\x60\x60\x60',
+                const code = typedSnippet(signature);
+                const memberNotes = members.map(
+                    ({ name, description }) =>
+                        `<dt><code>${escape(name)}</code></dt><dd>${md.render(description)}</dd>`,
                 );
                 return `<section class="api-entry">
                 <div class="api-title"><h3 id="${escape(id)}">${escape(
@@ -276,6 +296,8 @@ function apiContent(pkg) {
                         ? `<details><summary>Show full signature</summary>${code}</details>`
                         : code
                 }
+                ${memberNotes.length ? `<dl class="api-members">${memberNotes.join('')}</dl>` : ''}
+                ${examples.length ? `<p><strong>Example</strong></p>${examples.map(typedSnippet).join('')}` : ''}
             </section>`;
             },
         );
@@ -296,7 +318,7 @@ async function main() {
             join(root, 'assets/trousers-logo.svg'),
             join(out, 'assets/trousers.svg'),
         ),
-        ...['site.css', 'site.js'].map((file) =>
+        ...['favicon.png', 'site.css', 'site.js'].map((file) =>
             copyFile(
                 join(root, 'docs/static', file),
                 join(out, 'assets', file),
