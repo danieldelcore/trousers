@@ -154,6 +154,25 @@ function describe(entry, checker, root, sourceRef, subpath) {
         description: ts.displayPartsToString(
             target.getDocumentationComment(checker),
         ),
+        examples: target
+            .getJsDocTags(checker)
+            .filter(({ name }) => name === 'example')
+            .map(({ text }) => ts.displayPartsToString(text).trim())
+            .filter(Boolean),
+        members: declarations
+            .filter(ts.isInterfaceDeclaration)
+            .flatMap(({ members }) =>
+                members
+                    .filter((member) => member.name && !hasInternalTag(member))
+                    .map(({ name }) => ({
+                        name: name.getText(),
+                        description: ts.displayPartsToString(
+                            checker.getSymbolAtLocation(name)
+                                ?.getDocumentationComment(checker),
+                        ),
+                    }))
+                    .filter(({ description }) => description),
+            ),
         signature: publicTypeReferences(signature, root),
         source: `https://github.com/danieldelcore/trousers/blob/${sourceRef}/${path}#L${line}`,
     };

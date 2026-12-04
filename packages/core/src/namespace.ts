@@ -22,6 +22,7 @@ function mergeDeep(target: any, ...sources: any): any {
     return mergeDeep(target, ...sources);
 }
 
+/** Expand nested selectors in a style object under the supplied selector. */
 function namespace(id: string, style: Record<string, any>): RuleSet {
     return Object.entries(style).reduce<RuleSet>((accum, [property, value]) => {
         if (typeof value !== 'object') {

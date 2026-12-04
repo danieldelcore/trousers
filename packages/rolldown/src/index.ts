@@ -9,6 +9,7 @@ import {
 import MagicString from 'magic-string';
 import type { OutputChunk, Plugin } from 'rolldown';
 
+/** Configure the stylesheet emitted by the Rolldown plugin. */
 export interface TrousersOptions {
     /** Disable CSS for an SSR build that shares the client stylesheet. */
     emitCss?: boolean;
@@ -31,6 +32,7 @@ function binding(index: number) {
     return `style${index}`;
 }
 
+/** Extract static CSS with Rolldown and emit a stylesheet for styles retained in the build. */
 export default function trousers({
     emitCss = true,
     cssFileName = 'trousers.css',

@@ -179,6 +179,14 @@ const styledBase = (tag: Elements) => (css: ReturnType<Collector>) =>
         jsx(tag, { ...props, css, ref }),
     );
 
+/**
+ * Create a React component from an HTML or SVG element and compiled styles.
+ * The component accepts the element's props and ref, plus `$` modifiers and
+ * named variants inferred from the style definition.
+ *
+ * @example
+ * const Button = styled.button(buttonStyles);
+ */
 const styled = Object.assign(
     styledBase,
     Object.fromEntries(domElements.map((tag) => [tag, styledBase(tag)])),

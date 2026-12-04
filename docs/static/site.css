@@ -477,6 +477,12 @@ body {
     font-size: 0.8rem;
     white-space: nowrap;
 }
+.api-members dt {
+    font-weight: 700;
+}
+.api-members dd {
+    margin: 0 0 0.75rem;
+}
 
 @media (max-width: 850px) {
     .hero {

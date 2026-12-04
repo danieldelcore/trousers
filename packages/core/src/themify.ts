@@ -1,6 +1,7 @@
 import { ThemeObject, ThemeValue } from './types';
 import hyphenate from './hyphenate';
 
+/** Flatten nested theme tokens into a map of CSS custom properties. */
 function themify(
     theme: ThemeObject | readonly ThemeValue[],
     prefix = '',

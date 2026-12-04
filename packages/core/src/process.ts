@@ -24,6 +24,7 @@ function stringify(styles: CSSObject): string {
     }, '');
 }
 
+/** Serialise a style object into a map of selectors and CSS declaration strings. */
 function process(id: string, styles: CSSObject) {
     return Object.entries(namespace(id, styles)).reduce<ProcessedRuleSet>(
         (accum, [key, value]) => {

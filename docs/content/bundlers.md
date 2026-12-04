@@ -2,6 +2,28 @@
 
 Both adapters use the same Rust compiler. Use the adapter for your build tool and load the stylesheet it emits.
 
+## esbuild
+
+```sh
+npm install -D esbuild @trousers/esbuild
+```
+
+```js
+import { build } from 'esbuild';
+import trousers from '@trousers/esbuild';
+
+await build({
+    entryPoints: ['src/app.tsx'],
+    bundle: true,
+    outdir: 'dist',
+    jsx: 'automatic',
+    jsxImportSource: '@trousers/react',
+    plugins: [trousers()],
+});
+```
+
+For this entry, esbuild writes `dist/app.css` next to `dist/app.js`. Link `app.css` in the HTML that loads the app. The JSX settings enable the [`css` prop](../jsx/).
+
 ## Rolldown
 
 ```sh
@@ -26,7 +48,9 @@ Rolldown emits one `trousers.css` asset for the live styles across the build. Us
 
 ## Server rendering
 
-For separate client and server builds, run the Trousers adapter for both. Set `emitCss: false` on the server build and include the client stylesheet in your HTML. With the same style source, the generated class names match across both builds.
+For separate client and server builds, run the Trousers adapter for both. Use `trousers({ emitCss: false })` in the server build and link the client stylesheet in the server-rendered HTML. Build the shared styles from the same source so the generated class names match during hydration.
+
+If a style is reachable only from the server, the client build cannot collect its CSS. Include that style in the build that produces the stylesheet. The [Next.js example](../nextjs/) does this with a shared, precompiled style module.
 
 ## Multiple esbuild entries
 

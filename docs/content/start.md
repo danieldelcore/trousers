@@ -5,7 +5,7 @@ Install Trousers and the adapter for your bundler. Trousers extracts CSS at buil
 ## Install
 
 ```sh
-npm install trousers
+npm install trousers @trousers/react
 npm install -D esbuild @trousers/esbuild
 ```
 
@@ -32,7 +32,7 @@ Load the emitted stylesheet alongside the JavaScript entry.
 <script src="/app.js" defer></script>
 ```
 
-For TypeScript, set `jsx` to `react-jsx` and `jsxImportSource` to `@trousers/react` in `compilerOptions`. For the standard React JSX runtime, keep your existing JSX configuration and use [`classnames`](../styling/#using-classname).
+For TypeScript, follow the [JSX configuration guide](../jsx/). With the standard React JSX runtime, use [`classnames`](../styling/#using-classname).
 
 ## Write a style
 
@@ -49,4 +49,4 @@ export function SaveButton({ primary }: { primary: boolean }) {
 
 Pass values computed at runtime, such as a measured width, through the `style` prop. The compiled style objects stay static.
 
-[Styling guide](../styling/) · [Rolldown and server rendering](../bundlers/)
+[Styling guide](../styling/) · [Bundlers and SSR](../bundlers/) · [Next.js example](../nextjs/) · [Motivation](../motivation/)

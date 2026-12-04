@@ -1,5 +1,6 @@
 import { prefixProperty } from 'tiny-css-prefixer';
 
+/** Format a CSS declaration and append applicable vendor-prefixed forms. */
 const prefix = (prop: string, value: string | number) => {
     const flag = prefixProperty(prop);
     let css = `${prop}: ${value};`;
