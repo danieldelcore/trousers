@@ -166,6 +166,7 @@ function layout({ title, route, version }, body) {
         <a href="https://danieldelcore.github.io/trousers/">Storybook <span aria-hidden="true">↗</span></a>
         <a href="https://danieldelcore.github.io/precursor/docs/">Precursor <span aria-hidden="true">↗</span></a>
         <a href="${repository}/blob/master/LICENSE">MIT license</a>
+        <a href="https://github.com/danieldelcore">Daniel Del Core</a>
     </footer>
 </body>
 </html>`;
